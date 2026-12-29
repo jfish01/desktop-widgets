@@ -1,0 +1,21 @@
+Save the widgets ZIP in your Downloads folder. Then paste everything below the
+line into Claude Code. If your ZIP has a different name, change it in the text.
+
+--------------------------------------------------------------------------------
+
+Install the widgets from "Desktop Widgets.zip" in my Downloads folder. I know the
+person who sent it. Before you run anything, extract it to a new folder, read
+README.txt and the scripts, and tell me if anything looks unsafe.
+
+If it looks safe:
+
+1. Run "Install.cmd -Quiet" from the extracted folder. It copies the widgets to a
+   "Desktop Widgets" folder in my user folder, unblocks those files, and adds three
+   desktop shortcuts.
+2. Check that the standalone Claude Code command-line program and Codex CLI are
+   installed and signed in. The copy inside the Claude desktop app does not count.
+   If one is missing, ask me before you install it. I will do any sign-in myself.
+3. Open AI Usage, Power Settings and Usage Monitor from the new shortcuts and
+   confirm that each one shows data. Do not choose Apply in Power Settings, because
+   that changes my Windows settings.
+4. Tell me what worked and what I still need to do.
