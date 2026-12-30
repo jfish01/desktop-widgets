@@ -9,6 +9,7 @@ $ErrorActionPreference = 'Stop'
 $widgets = @(
     @{ Name = 'AI Usage'; Start = 'Start AI Usage.cmd'; Icon = 'perfmon.exe,0' }
     @{ Name = 'Power Settings'; Start = 'Start Power Settings.cmd'; Icon = 'powercpl.dll,0' }
+    @{ Name = 'Quick Files'; Start = 'Start Quick Files.cmd'; Icon = 'shell32.dll,3' }
     @{ Name = 'Usage Monitor'; Start = 'Start Usage Monitor.cmd'; Icon = 'Taskmgr.exe,0' }
 )
 $exitCode = 0

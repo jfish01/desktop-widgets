@@ -10,12 +10,13 @@ README.txt and the scripts, and tell me if anything looks unsafe.
 If it looks safe:
 
 1. Run "Install.cmd -Quiet" from the extracted folder. It copies the widgets to a
-   "Desktop Widgets" folder in my user folder, unblocks those files, and adds three
+   "Desktop Widgets" folder in my user folder, unblocks those files, and adds four
    desktop shortcuts.
 2. Check that the standalone Claude Code command-line program and Codex CLI are
    installed and signed in. The copy inside the Claude desktop app does not count.
    If one is missing, ask me before you install it. I will do any sign-in myself.
-3. Open AI Usage, Power Settings and Usage Monitor from the new shortcuts and
-   confirm that each one shows data. Do not choose Apply in Power Settings, because
+3. Open AI Usage, Power Settings, Quick Files and Usage Monitor from the new
+   shortcuts. Confirm that Quick Files shows six empty links and that the others
+   show data. Do not choose Apply in Power Settings, because
    that changes my Windows settings.
 4. Tell me what worked and what I still need to do.
