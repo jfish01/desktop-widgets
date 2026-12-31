@@ -2,20 +2,20 @@
 
 Five small desktop widgets for Windows, written in PowerShell, C# and WPF. They need no administrator rights and no extra runtime.
 
-| AI Usage | Command Feed |
-|---|---|
-| ![AI Usage widget](docs/ai-usage.png) | ![Command Feed widget](docs/command-feed.png) |
-| How much of your Claude and Codex plan is left | Shell commands that Claude Code and Codex run, as they happen |
-
-| Power Settings | Quick Files |
-|---|---|
-| ![Power Settings widget](docs/power-settings.png) | ![Quick Files widget](docs/quick-files.png) |
-| Screen, sleep and lid settings for the current power plan | Six links that open a folder, file or web page |
-
-| Usage Monitor | |
-|---|---|
-| ![Usage Monitor widget](docs/usage-monitor.png) | |
-| CPU and memory use, with the top five apps | |
+<table>
+  <tr>
+    <td width="50%" valign="top"><b>AI Usage</b><br><img src="docs/ai-usage.png" width="380" alt="AI Usage widget"><br>How much of your Claude and Codex plan is left</td>
+    <td width="50%" valign="top"><b>Command Feed</b><br><img src="docs/command-feed.png" width="380" alt="Command Feed widget"><br>Shell commands that Claude Code and Codex run, as they happen</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Power Settings</b><br><img src="docs/power-settings.png" width="380" alt="Power Settings widget"><br>Screen, sleep and lid settings for the current power plan</td>
+    <td width="50%" valign="top"><b>Quick Files</b><br><img src="docs/quick-files.png" width="380" alt="Quick Files widget"><br>Six links that open a folder, file or web page</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Usage Monitor</b><br><img src="docs/usage-monitor.png" width="380" alt="Usage Monitor widget"><br>CPU and memory use, with the top five apps</td>
+    <td width="50%"></td>
+  </tr>
+</table>
 
 The pictures show made-up data.
 
