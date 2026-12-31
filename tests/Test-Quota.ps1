@@ -78,6 +78,29 @@ Test-Case 'shows remaining when only the reset time is missing' {
     Assert-Equal '100% left' $view.Percentage
     Assert-Equal 'Reset time unavailable' $view.Reset
 }
+Test-Case 'survives the trip through JSON when there is no reset time' {
+    # Claude Code gives no reset time for an unused window. The reader sends the result to the widget as JSON.
+    $json = ConvertFrom-ClaudeUsage 'Current session: 0% used' $now | ConvertTo-Json -Compress
+    $quota = ($json | ConvertFrom-Json).five_hour
+    Assert-Equal $true ($null -eq $quota.Reset)
+    $view = Format-Quota $quota $now
+    Assert-Equal '100% left' $view.Percentage
+    Assert-Equal 'Reset time unavailable' $view.Reset
+}
+Test-Case 'accepts an unreadable reset time' {
+    foreach ($reset in '{}', '""', '"soon"', '[]', '99999999999999999999', '-5') {
+        $view = Format-Quota ("{`"Used`":43,`"Reset`":$reset}" | ConvertFrom-Json) $now
+        Assert-Equal '57% left' $view.Percentage
+        Assert-Equal 'Reset time unavailable' $view.Reset
+    }
+}
+Test-Case 'an unreadable percentage is unavailable, not 100% left' {
+    foreach ($quota in '{"Reset":null}', '{"Used":null}', '{"Used":{}}', '{"Used":"x"}', '{"Used":""}') {
+        $view = Format-Quota ($quota | ConvertFrom-Json) $now
+        Assert-Equal 'Unavailable' $view.Percentage
+        Assert-Equal 0 $view.Value
+    }
+}
 
 if ($script:failed) { "$($script:failed) failed"; exit 1 }
 'All passed'

@@ -1,3 +1,12 @@
 *.zip
 *.tmp
 Thumbs.db
+*.exe
+*.lnk
+*.bak
+*.log
+*.jsonl
+links.json
+layout.json
+claude-usage.json
+settings.txt

@@ -1,15 +1,11 @@
 # Run: powershell -NoProfile -STA -ExecutionPolicy RemoteSigned -File tests\Test-WidgetLayout.ps1
-# Shows a small test window for a few seconds and pretends that the screens change.
+# Shows two small test windows for a few seconds. It uses its own settings, so open widgets do not change.
 $ErrorActionPreference = 'Stop'
-$app = Join-Path (Split-Path -Parent $PSScriptRoot) 'app'
-Add-Type -AssemblyName PresentationFramework, System.Windows.Forms
-Add-Type -Path (Join-Path $app 'WidgetWindow.cs')
-. (Join-Path $app 'WidgetLayout.ps1')
 $folder = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid())
-$layoutPath = Join-Path $folder 'layout.json'
+$env:DESKTOP_WIDGETS_FOLDER = $folder
+Add-Type -AssemblyName PresentationFramework
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'app\WidgetLayout.ps1')
 $script:failed = 0
-$script:screens = 'docked'
-function Get-WidgetSetup { $script:screens }
 
 function Assert-Equal {
     param([string]$Name, $Expected, $Actual)
@@ -17,27 +13,40 @@ function Assert-Equal {
     else { $script:failed++; "FAIL  $Name : expected '$Expected', got '$Actual'" }
 }
 
-function New-TestWindow {
-    $script:window = [Windows.Markup.XamlReader]::Parse(@'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Widget layout test" Width="300" SizeToContent="Height" WindowStyle="None" AllowsTransparency="True"
-        Background="#303538" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False">
-  <Grid><Grid.LayoutTransform><ScaleTransform x:Name="WidgetScale"/></Grid.LayoutTransform>
-    <StackPanel><Grid x:Name="DragArea" Height="30"/><Thumb x:Name="ResizeGrip" Height="60"/></StackPanel></Grid>
-</Window>
-'@)
-    $script:baseWidth = 300
-    $script:scale = $window.FindName('WidgetScale')
-    $script:resize = @{}
-    $placement.Setups = @{}
-    $placement.Setup = $placement.Seen = $placement.Placed = $null
-    $script:savedLayout = Read-WidgetLayout
-    Initialize-WidgetLayout
-    $window.Show()
-    Wait-Test 300
+# Every place as text, to compare layouts.
+function Format-Layout { param($Settings) "$($Settings.Width) " + (@($Settings.Places.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value -join ',')" }) -join ' ') }
+
+# True when no widgets overlap and all are inside the area.
+function Test-Layout {
+    param($Settings, [int[]]$Area)
+    $all = @($Settings.Places.Values)
+    for ($i = 0; $i -lt $all.Count; $i++) {
+        $a = $all[$i]
+        if ($a[0] -lt $Area[0] -or $a[1] -lt $Area[1] -or $a[0] + $Settings.Width -gt $Area[0] + $Area[2] -or
+            $a[1] + $Settings.Height -gt $Area[1] + $Area[3]) { return $false }
+        for ($j = $i + 1; $j -lt $all.Count; $j++) {
+            $b = $all[$j]
+            if ([Math]::Abs($a[0] - $b[0]) -lt $Settings.Width -and [Math]::Abs($a[1] - $b[1]) -lt $Settings.Height) { return $false }
+        }
+    }
+    $true
 }
 
-# Keeps the window working while the test waits.
+function New-TestWindow {
+    param([string]$Title)
+    $window = [Windows.Markup.XamlReader]::Parse(@"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="$Title" Width="450" Height="273" WindowStyle="None" AllowsTransparency="True" Background="#303538" ResizeMode="NoResize">
+  <Grid><Grid.LayoutTransform><ScaleTransform x:Name="WidgetScale"/></Grid.LayoutTransform>
+    <StackPanel><Grid x:Name="DragArea" Height="30"/><CheckBox x:Name="LockWidget"/><Thumb x:Name="ResizeGrip" Height="60"/></StackPanel></Grid>
+</Window>
+"@)
+    $widget = [WidgetHost]::new($window)
+    $window.Show()
+    @{ Window = $window; Host = $widget; Handle = [Windows.Interop.WindowInteropHelper]::new($window).Handle }
+}
+
+# Keeps the windows working while the test waits.
 function Wait-Test {
     param([int]$Milliseconds)
     $frame = [Windows.Threading.DispatcherFrame]::new()
@@ -48,84 +57,90 @@ function Wait-Test {
     [Windows.Threading.Dispatcher]::PushFrame($frame)
 }
 
-function Get-Handle { [Windows.Interop.WindowInteropHelper]::new($window).Handle }
-function Get-Place { $b = [WidgetWindow]::Bounds((Get-Handle)); "$($b[0]),$($b[1])" }
-function Get-Saved { param([string]$Setup) $s = (Get-Content -LiteralPath $layoutPath -Raw | ConvertFrom-Json).Setups.$Setup; if ($s) { "$($s.X),$($s.Y)" } }
+function Get-Bounds { param($Widget) [WidgetWindow]::Bounds($Widget.Handle) -join ',' }
+function Set-Lock { param([bool]$Locked) [WidgetSettings]::Update({ param($s) $s.Locked = $Locked }.GetNewClosure()); [WidgetWindow]::Tell(0) }
 
-# The same steps as a drag by the user.
-function Move-AsUser {
-    param([int]$X, [int]$Y, [double]$Size = $scale.ScaleX)
-    $placement.Busy = $true
-    Set-WidgetScale $Size
-    $window.UpdateLayout()
-    [WidgetWindow]::Move((Get-Handle), $X, $Y)
-    $placement.Busy = $false
-    Save-WidgetDrag
-}
-
+$docked = 0, 0, 1920, 1020
+$first = $second = $null
 try {
-    Assert-Equal 'names the real screens' $true ([WidgetWindow]::Setup() -match '^(-?\d+,-?\d+,\d+,\d+ ?)+$')
+    $settings = [WidgetSettings]::Load()
+    Assert-Equal 'no settings yet: all five widgets, locked' '5 True' "$($settings.Places.Count) $($settings.Locked)"
+    Assert-Equal 'every widget is 422 x 256' '422 256' "$($settings.Width) $($settings.Height)"
+    Assert-Equal 'the first layout fits without overlap' $true (Test-Layout $settings $docked)
+    $original = Format-Layout $settings
+    $settings.Fit($docked)
+    Assert-Equal 'a main screen that fits changes nothing' $original (Format-Layout $settings)
+
+    foreach ($area in @(0, 0, 1536, 816), @(0, 0, 1280, 680), @(0, 40, 1080, 1840)) {
+        $small = [WidgetSettings]::Load()
+        $small.Fit($area)
+        Assert-Equal "main screen $($area[2]) x $($area[3]): all visible, no overlap" $true (Test-Layout $small $area)
+    }
+    foreach ($width in 338, 500, 5000) {
+        $sized = [WidgetSettings]::Load()
+        $sized.Resize($width, $docked)
+        Assert-Equal "resize to $width ($($sized.Width)): all visible, no overlap" $true (Test-Layout $sized $docked)
+    }
+    $dragged = [WidgetSettings]::Load()
+    $dragged.Place('AI Usage', 3000, -50, $docked)
+    Assert-Equal 'a drag to another screen stops at the edge' '1498,0' ($dragged.Places['AI Usage'] -join ',')
+
     [void][IO.Directory]::CreateDirectory($folder)
-    [IO.File]::WriteAllText($layoutPath, '{"X":200,"Y":150,"Scale":0.75}')
-    New-TestWindow
-    Assert-Equal 'opens at a position saved by the old version' '200,150' (Get-Place)
-    Assert-Equal 'keeps it for these screens' '200,150' (Get-Saved 'docked')
+    [IO.File]::WriteAllText([WidgetSettings]::FilePath, "Width=abc`r`nLocked=`r`nQuick Files=1`r`nrubbish`r`nAI Usage=700,20")
+    $damaged = [WidgetSettings]::Load()
+    Assert-Equal 'damaged lines give default values' '422 True 1428,544 700,20' "$($damaged.Width) $($damaged.Locked) $($damaged.Places['Quick Files'] -join ',') $($damaged.Places['AI Usage'] -join ',')"
+    Remove-Item -LiteralPath ([WidgetSettings]::FilePath)
 
-    Move-AsUser 320 210 1.1
-    Assert-Equal 'saves right after a drag' '320,210' (Get-Saved 'docked')
+    # The windows. Expected places come from the settings, so the test works on any screen.
+    $fit = [WidgetSettings]::Load(); $fit.Fit([WidgetWindow]::MainArea())
+    $firstPlace = "$($fit.Places['AI Usage'] -join ','),$($fit.Width),$($fit.Height)"
+    $first = New-TestWindow 'AI Usage'
+    $second = New-TestWindow 'Quick Files'
+    Wait-Test 500
+    Assert-Equal 'opens at its place and size' $firstPlace (Get-Bounds $first)
+    Assert-Equal 'both widgets are found' 2 ([WidgetWindow]::All().Count)
+    Assert-Equal 'not on top' $false $first.Window.Topmost
+    Assert-Equal 'locked: the box is ticked and the grip is hidden' 'True Collapsed' "$($first.Window.FindName('LockWidget').IsChecked) $($first.Window.FindName('ResizeGrip').Visibility)"
 
-    $grip = $window.FindName('ResizeGrip')
-    $grip.RaiseEvent([Windows.Controls.Primitives.DragStartedEventArgs]::new(0, 0))
-    Set-WidgetScale 1.3
-    Wait-Test 1300
-    $grip.RaiseEvent([Windows.Controls.Primitives.DragCompletedEventArgs]::new(0, 0, $false))
-    Assert-Equal 'saves the size after a resize' 1.3 (Get-Content -LiteralPath $layoutPath -Raw | ConvertFrom-Json).Setups.docked.Scale
-    Move-AsUser 320 210 1.1
-
-    [WidgetWindow]::Move((Get-Handle), 20, 20)
+    $first.Window.Left = 5; $first.Window.Top = 5
+    Assert-Equal 'a move by Windows is refused at once' $firstPlace (Get-Bounds $first)
+    [WidgetWindow]::Move($first.Handle, 5, 5)
+    $first.Window.Width = 200
     Wait-Test 1500
-    Assert-Equal 'undoes a move by Windows' '320,210' (Get-Place)
-
-    # Windows moves the window first, and the screens change just after.
-    [WidgetWindow]::Move((Get-Handle), 5, 5)
-    $script:screens = 'one of two'
-    Wait-Test 700
-    $script:screens = 'laptop'
-    Wait-Test 4500
-    Assert-Equal 'new screens start from the last layout' '320,210' (Get-Place)
-    Assert-Equal 'a short in-between set is ignored' '' (Get-Saved 'one of two')
-    Move-AsUser 60 400 0.8
-    Assert-Equal 'the docked layout is not overwritten' '320,210' (Get-Saved 'docked')
-
-    [WidgetWindow]::Move((Get-Handle), 5, 5)
-    $script:screens = 'docked'
-    Wait-Test 4500
-    Assert-Equal 'docked again: position is back' '320,210' (Get-Place)
-    Assert-Equal 'docked again: size is back' 1.1 $scale.ScaleX
-
-    $window.WindowState = 'Minimized'
-    $script:screens = 'laptop'
+    Assert-Equal 'a wrong place and size are repaired' $firstPlace (Get-Bounds $first)
+    $first.Window.WindowState = 'Minimized'
     Wait-Test 1500
-    $window.WindowState = 'Normal'
-    Wait-Test 4500
-    Assert-Equal 'undocked while minimized: position is back' '60,400' (Get-Place)
-    Assert-Equal 'undocked while minimized: size is back' 0.8 $scale.ScaleX
+    Assert-Equal 'a minimized widget comes back' $firstPlace (Get-Bounds $first)
 
-    $window.Close()
-    $script:screens = 'docked'
-    New-TestWindow
-    Assert-Equal 'opens with the layout for the connected screens' '320,210 1.1' "$(Get-Place) $($scale.ScaleX)"
+    Set-Lock $false
+    Wait-Test 300
+    Assert-Equal 'unlock one: all are unlocked' 'False Visible False Visible' (($first, $second | ForEach-Object { "$($_.Window.FindName('LockWidget').IsChecked) $($_.Window.FindName('ResizeGrip').Visibility)" }) -join ' ')
 
-    $placement.Setups['docked'] = @{ X = 9000; Y = 9000; Scale = 1.0 }
-    $script:screens = 'new'
-    Wait-Test 4500
-    $b = [WidgetWindow]::Bounds((Get-Handle))
-    $area = [WidgetWindow]::WorkArea($b[0], $b[1])
-    Assert-Equal 'new screens: fully visible' $true ($b[0] -ge $area[0] -and $b[1] -ge $area[1] -and
-        $b[0] + $b[2] -le $area[0] + $area[2] -and $b[1] + $b[3] -le $area[1] + $area[3])
+    [WidgetHost]::ResizeAll(380)
+    Wait-Test 500
+    Assert-Equal 'resize one: all get the same size' '380,231 380,231' (($first, $second | ForEach-Object { ([WidgetWindow]::Bounds($_.Handle))[2..3] -join ',' }) -join ' ')
+
+    $beforeOther = Get-Bounds $second
+    $method = [WidgetHost].GetField('placing', 'Instance,NonPublic')
+    $method.SetValue($first.Host, $true); [WidgetWindow]::Move($first.Handle, 100, 120); $method.SetValue($first.Host, $false)
+    $first.Host.SaveHere()
+    Wait-Test 1500
+    Assert-Equal 'a drag is kept' '100,120,380,231' (Get-Bounds $first)
+    Assert-Equal 'a drag does not move the other widget' $beforeOther (Get-Bounds $second)
+
+    [WidgetWindow]::Tell(1); Wait-Test 1500
+    Assert-Equal 'hide: both stay hidden' 'False False' "$([WidgetWindow]::IsShown($first.Handle)) $([WidgetWindow]::IsShown($second.Handle))"
+    [WidgetWindow]::Tell(2); Wait-Test 500
+    Assert-Equal 'show: both are back at their places' "True True 100,120,380,231 $beforeOther" "$([WidgetWindow]::IsShown($first.Handle)) $([WidgetWindow]::IsShown($second.Handle)) $(Get-Bounds $first) $(Get-Bounds $second)"
+
+    Set-Lock $true
+    $first.Window.Close()
+    $first = New-TestWindow 'AI Usage'
+    Wait-Test 500
+    Assert-Equal 'opened again: same place, still locked' '100,120,380,231 True' "$(Get-Bounds $first) $($first.Window.FindName('LockWidget').IsChecked)"
 }
 finally {
-    if ($window) { $window.Close() }
+    foreach ($widget in $first, $second) { if ($widget) { $widget.Window.Close() } }
     if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse }
 }
 if ($script:failed) { exit 1 }

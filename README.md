@@ -1,37 +1,99 @@
 # Desktop Widgets
 
-Four small floating widgets for Windows, written in PowerShell and WPF. They need no administrator rights and no extra runtime.
+Five small desktop widgets for Windows, written in PowerShell, C# and WPF. They need no administrator rights and no extra runtime.
 
-| AI Usage | Power Settings |
+| AI Usage | Command Feed |
 |---|---|
-| ![AI Usage widget](docs/ai-usage.png) | ![Power Settings widget](docs/power-settings.png) |
-| How much of your Claude and Codex plan is left | Screen, sleep and lid settings for the current power plan |
+| ![AI Usage widget](docs/ai-usage.png) | ![Command Feed widget](docs/command-feed.png) |
+| How much of your Claude and Codex plan is left | Shell commands that Claude Code and Codex run, as they happen |
 
-| Quick Files | Usage Monitor |
+| Power Settings | Quick Files |
 |---|---|
-| ![Quick Files widget](docs/quick-files.png) | ![Usage Monitor widget](docs/usage-monitor.png) |
-| Six links that open a folder, file or web page | CPU and memory use, with the top five apps |
+| ![Power Settings widget](docs/power-settings.png) | ![Quick Files widget](docs/quick-files.png) |
+| Screen, sleep and lid settings for the current power plan | Six links that open a folder, file or web page |
 
-Each widget can be moved, resized and kept on top of other windows. It remembers a separate position and size for each set of connected screens, so it returns to its place when you dock or undock a laptop.
+| Usage Monitor | |
+|---|---|
+| ![Usage Monitor widget](docs/usage-monitor.png) | |
+| CPU and memory use, with the top five apps | |
+
+The pictures show made-up data.
+
+## How the widgets behave
+
+- They sit on the desktop, behind your apps. They are not on the taskbar or in Alt+Tab, and they stay visible when you press Win+D.
+- All widgets have the same size. If you resize one, all of them change, and so do the spaces between them.
+- There is one layout, on the main screen. It is measured from the top left corner of that screen, so it does not depend on which other screens are connected. If the main screen is too small for the layout, the widgets shrink to fit and return to their normal size on a larger screen.
+- The **Locked** box on any widget locks or unlocks all of them. Clear it to drag a widget by its title or resize from the bottom right corner, then select it again.
+- An icon near the clock hides, shows, locks, opens and closes the widgets. Windows may put it behind the **^** arrow.
+
+The first layout is made for a 1920 x 1080 main screen. On a larger screen, unlock the widgets and move or resize them once.
 
 ## Install
 
 1. Select **Code**, then **Download ZIP**, and extract it.
 2. Double-click `Install.cmd` in the extracted folder. Windows may warn you that the publisher is unknown, because the file is not signed.
-3. Open the widgets from the new desktop shortcuts.
+3. Choose whether the widgets open when Windows starts.
+4. Open the widgets from the new desktop shortcuts.
 
-The installer copies the widgets to `%USERPROFILE%\Desktop Widgets`, removes the Windows download block from those copies, and adds four desktop shortcuts. It runs its own script with `-ExecutionPolicy Bypass`, which applies to that one run and does not change your computer's script policy.
+The installer copies the widgets to `%USERPROFILE%\Desktop Widgets`, removes the Windows download block from those copies, and adds five desktop shortcuts. It also builds three small programs on your computer from the source code in `app/`: the launcher, the tray icon and the Command Feed hook. It runs its own script with `-ExecutionPolicy Bypass`, which applies to that one run and does not change your computer's script policy.
+
+To update from an older version, choose **Close all** in the tray menu, or close each widget, and then install again. Your Quick Files links stay. Positions saved by a version without the tray icon are not used.
+
+To install without questions, run `Install.cmd -Quiet`, and add `-StartWithWindows` if you want that.
 
 To have Claude Code install them, use [Prompt for Claude Code.txt](Prompt%20for%20Claude%20Code.txt). Change the ZIP name in the prompt to match the file you downloaded.
 
 ## Requirements
 
 - Windows 10 or 11
-- For AI Usage, one or both of these, installed and signed in:
-  - [Claude Code](https://code.claude.com/docs/en/setup) command-line program, with a paid Claude plan. The copy inside the Claude desktop app does not count.
+- For AI Usage and Command Feed, one or both of these, installed and signed in:
+  - [Claude Code](https://code.claude.com/docs/en/setup) command-line program. AI Usage needs a paid Claude plan. The copy inside the Claude desktop app does not count for AI Usage.
   - Codex CLI, signed in with a ChatGPT account.
 
-If you only have one, that side works and the other shows "Usage unavailable".
+If you only have one, that side of AI Usage works and the other shows "Usage unavailable".
+
+## Connect Command Feed
+
+Command Feed stays empty until you add its hooks. The installer does not change your Claude Code or Codex settings, so you add them yourself. Replace `YOUR-NAME` with the name of your user folder. If the path contains a space, put the path inside `\"` quotation marks.
+
+If a file already has a `hooks` section, add these entries to it and keep the existing ones.
+
+**Claude Code:** `%USERPROFILE%\.claude\settings.json`
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [{ "matcher": "Bash|PowerShell", "hooks": [{ "type": "command", "command": "C:/Users/YOUR-NAME/.command-feed/CommandHook.exe claude", "async": true, "timeout": 10 }] }],
+    "PostToolUse": [{ "matcher": "Bash|PowerShell", "hooks": [{ "type": "command", "command": "C:/Users/YOUR-NAME/.command-feed/CommandHook.exe claude", "async": true, "timeout": 10 }] }],
+    "PostToolUseFailure": [{ "matcher": "Bash|PowerShell", "hooks": [{ "type": "command", "command": "C:/Users/YOUR-NAME/.command-feed/CommandHook.exe claude", "async": true, "timeout": 10 }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "C:/Users/YOUR-NAME/.command-feed/CommandHook.exe claude", "async": true, "timeout": 10 }] }]
+  }
+}
+```
+
+**Codex:** `%USERPROFILE%\.codex\hooks.json`
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [{ "matcher": "^Bash$", "hooks": [{ "type": "command", "command": "C:\\Users\\YOUR-NAME\\.command-feed\\CommandHook.exe codex", "async": true, "timeout": 10 }] }],
+    "PostToolUse": [{ "matcher": "^Bash$", "hooks": [{ "type": "command", "command": "C:\\Users\\YOUR-NAME\\.command-feed\\CommandHook.exe codex", "async": true, "timeout": 10 }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "C:\\Users\\YOUR-NAME\\.command-feed\\CommandHook.exe codex", "async": true, "timeout": 10 }] }]
+  }
+}
+```
+
+Codex does not run a new or changed hook until you approve it. Start Codex, open `/hooks`, check the commands and trust them.
+
+## How Command Feed works
+
+The hook program runs before and after each shell command and adds a line to a log on your computer. The widget reads that log every second. Click a command to see its full text and output.
+
+- **Pause** stops recording new commands. **Clear** deletes the whole list, including commands that are still running.
+- The log is `%USERPROFILE%\.command-feed\events.jsonl`. It holds the command, the start of its output and the project folder name. Old entries are removed when the file grows past 512 KB.
+- The hook replaces text that looks like a password or key with `[hidden]`. This is a safety net and cannot recognize every secret, so treat the log as private.
+- Nothing is sent anywhere.
 
 ## How AI Usage works
 
@@ -40,7 +102,7 @@ Every 90 seconds the widget asks each command-line program for your plan usage:
 - **Claude:** runs `claude -p "/usage" --output-format json` and reads the percentages and reset times from the reply. It does not send a prompt to a model.
 - **Codex:** starts `codex app-server` and calls `account/rateLimits/read`.
 
-The widget does not read your passwords or sign-in tokens, and it sends nothing to the author. It stores only its window positions on your computer.
+The widget does not read your passwords or sign-in tokens, and it sends nothing to the author.
 
 The Claude reply is plain text, so a Claude Code update can change it and break the reader. The widget then shows "Stale" or "Usage unavailable" instead of a wrong number. Point at that text to see the reason.
 
@@ -50,32 +112,38 @@ Click an empty tile to set its name and path, or choose **Edit** to change all s
 
 Folders open in File Explorer, files in their default app, and web links in your browser. The links are stored only on your computer, in `%LOCALAPPDATA%\DesktopQuickFiles\links.json`.
 
-## Positions on different screens
-
-A widget saves its place when you finish dragging or resizing it. About three seconds after the connected screens change, it moves to the place you chose for those screens. On screens it has not seen before, it starts from its last position and stays fully visible.
-
-Only dragging sets a new place. If Windows or a keyboard shortcut moves a widget, the widget moves back.
-
 ## Power Settings changes Windows settings
 
 It changes the active power plan only when you choose **Apply**.
+
+## Known limits
+
+- The layout is tested with simulated screen sizes. A real laptop dock has not been confirmed yet.
+- The widgets rely on how Windows arranges the desktop, so a Windows update can change how they behave.
 
 ## Development
 
 | Path | Contents |
 |---|---|
-| `app/` | Widget scripts, layouts and helper classes |
-| `tests/Test-Quota.ps1` | Tests for reading and formatting usage |
-| `tests/Test-QuickFiles.ps1` | Tests for saving and opening links |
-| `tests/Test-WidgetLayout.ps1` | Tests for positions when the screens change. Shows a small window for about 25 seconds. |
+| `app/*.ps1`, `app/*.xaml` | The widgets and their layouts |
+| `app/WidgetSettings.cs` | Size, lock and places that all widgets share, stored in `%USERPROFILE%\.desktop-widgets\settings.txt` |
+| `app/WidgetHost.cs`, `app/WidgetWindow.cs` | Desktop behaviour, dragging and resizing |
+| `app/WidgetTray.cs`, `app/WidgetLauncher.cs` | Tray icon and launcher |
+| `app/CommandHook.cs`, `app/CommandLog.cs` | Command Feed hook and log reader |
+| `tests/` | Automatic tests |
+
+After a change to the launcher or tray code, run `app\Build-Launcher.ps1`. After a change to the hook, run `app\Setup-CommandFeed.ps1`, which builds all three programs.
 
 Run the tests:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests\Test-Quota.ps1
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests\Test-QuickFiles.ps1
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests\Test-CommandFeed.ps1
 powershell -NoProfile -STA -ExecutionPolicy RemoteSigned -File tests\Test-WidgetLayout.ps1
 ```
+
+`Test-WidgetLayout.ps1` shows two small windows for a few seconds. It uses its own settings, so open widgets do not change.
 
 ## About
 

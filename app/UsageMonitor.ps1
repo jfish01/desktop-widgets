@@ -37,14 +37,9 @@ function Update-Usage {
 }
 
 try {
-    Add-Type -Path @((Join-Path $PSScriptRoot 'SystemUsage.cs'), (Join-Path $PSScriptRoot 'WidgetWindow.cs'))
+    Add-Type -Path (Join-Path $PSScriptRoot 'SystemUsage.cs')
     $xaml = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'UsageMonitor.xaml') -Raw -Encoding UTF8
     $window = [Windows.Markup.XamlReader]::Parse($xaml)
-    $baseWidth = $window.Width
-    $scale = $window.FindName('WidgetScale')
-    $layoutPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'DesktopUsageMonitor/layout.json'
-    $savedLayout = Read-WidgetLayout
-    $resize = @{}
 
     $cpuTotal = $window.FindName('CpuTotal')
     $cpuBar = $window.FindName('CpuBar')
@@ -56,9 +51,7 @@ try {
     $statusLabel = $window.FindName('Status')
     $sampler = [SystemUsage]::new()
     $window.FindName('CloseButton').Add_Click({ $window.Close() })
-    $window.FindName('PinWidget').Add_Checked({ $window.Topmost = $true })
-    $window.FindName('PinWidget').Add_Unchecked({ $window.Topmost = $false })
-    Initialize-WidgetLayout -TopOffset 305
+    Initialize-WidgetLayout
 
     $timer = [Windows.Threading.DispatcherTimer]::new()
     $timer.Interval = [TimeSpan]::FromSeconds(2)

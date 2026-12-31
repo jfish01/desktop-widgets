@@ -51,7 +51,7 @@ function Save-Editor {
 function Select-LinkPath {
     param($Link, [bool]$Folder)
 
-    # The owner keeps the dialog in front of an always-on-top widget.
+    # The dialog belongs to the widget, so you cannot use the widget until the dialog closes.
     $owner = [System.Windows.Forms.NativeWindow]::new()
     $owner.AssignHandle([Windows.Interop.WindowInteropHelper]::new($window).Handle)
     $dialog = if ($Folder) { [System.Windows.Forms.FolderBrowserDialog]::new() } else { [System.Windows.Forms.OpenFileDialog]::new() }
@@ -81,16 +81,11 @@ function Select-LinkPath {
 }
 
 try {
-    Add-Type -Path @((Join-Path $PSScriptRoot 'QuickLink.cs'), (Join-Path $PSScriptRoot 'WidgetWindow.cs'))
+    Add-Type -Path (Join-Path $PSScriptRoot 'QuickLink.cs')
     $xaml = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'QuickFiles.xaml') -Raw -Encoding UTF8
     $window = [Windows.Markup.XamlReader]::Parse($xaml)
-    $baseWidth = $window.Width
-    $scale = $window.FindName('WidgetScale')
     $dataFolder = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'DesktopQuickFiles'
-    $layoutPath = Join-Path $dataFolder 'layout.json'
     $linksPath = Join-Path $dataFolder 'links.json'
-    $savedLayout = Read-WidgetLayout
-    $resize = @{}
 
     $tiles = $window.FindName('Tiles')
     $editView = $window.FindName('EditView')
@@ -127,9 +122,7 @@ try {
         elseif ($_.Key -eq 'Return' -and $_.OriginalSource -is [Windows.Controls.TextBox]) { $_.Handled = $true; Save-Editor }
     })
     $window.FindName('CloseButton').Add_Click({ $window.Close() })
-    $window.FindName('PinWidget').Add_Checked({ $window.Topmost = $true })
-    $window.FindName('PinWidget').Add_Unchecked({ $window.Topmost = $false })
-    Initialize-WidgetLayout -TopOffset 580
+    Initialize-WidgetLayout
 
     $script:linksUnreadable = $false
     try { $script:links = @(Read-QuickLinks $linksPath) }

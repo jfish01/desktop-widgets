@@ -8,6 +8,7 @@ function Set-Feedback {
 
     $feedback = $window.FindName('Feedback')
     $feedback.Text = $Message
+    $feedback.ToolTip = if ($Message) { $Message } else { $null }
     $feedback.Foreground = if ($ErrorMessage) { '#FFD3A0' } else { '#ABC8EB' }
     $feedback.Visibility = if ($Message) { 'Visible' } else { 'Collapsed' }
 }
@@ -113,15 +114,10 @@ function Show-PowerSource {
 . (Join-Path $PSScriptRoot 'WidgetLayout.ps1')
 
 try {
-    Add-Type -Path @((Join-Path $PSScriptRoot 'PowerPlan.cs'), (Join-Path $PSScriptRoot 'WidgetWindow.cs'))
+    Add-Type -Path (Join-Path $PSScriptRoot 'PowerPlan.cs')
     $xaml = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'PowerWidget.xaml') -Raw -Encoding UTF8
     $window = [Windows.Markup.XamlReader]::Parse($xaml)
     $applyButton = $window.FindName('ApplyButton')
-    $baseWidth = $window.Width
-    $scale = $window.FindName('WidgetScale')
-    $layoutPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'DesktopPowerWidget\layout.json'
-    $savedLayout = Read-WidgetLayout
-    $resize = @{}
     $state = @{ Scheme = [guid]::Empty; Loading = $false; HibernateAvailable = $false }
 
     $settings = @(
@@ -168,8 +164,6 @@ try {
     $window.FindName('RefreshButton').Add_Click({
         try { Read-Settings } catch { Set-Feedback $_.Exception.GetBaseException().Message -ErrorMessage }
     })
-    $window.FindName('PinWidget').Add_Checked({ $window.Topmost = $true })
-    $window.FindName('PinWidget').Add_Unchecked({ $window.Topmost = $false })
     $window.FindName('CloseButton').Add_Click({ $window.Close() })
     Initialize-WidgetLayout
 

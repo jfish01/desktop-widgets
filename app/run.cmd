@@ -23,4 +23,9 @@ if errorlevel 3 (
     exit /b 3
 )
 
+rem The launcher opens the widget with no window. Without it, the widget closes when its hidden window is closed.
+if exist "%~dp0WidgetLauncher.exe" (
+    start "" "%~dp0WidgetLauncher.exe" "%~1"
+    exit /b 0
+)
 start "" "%PS%" -NoProfile -STA -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "%WIDGET_SCRIPT%"

@@ -17,7 +17,7 @@ function Show-Quota {
     $message = $Provider.Message
     $tooltip = $message
     if ($snapshot) {
-        $captured = [DateTimeOffset]::FromUnixTimeSeconds($snapshot.CapturedAt).ToLocalTime()
+        $captured = ConvertTo-LocalTime $snapshot.CapturedAt
         $age = $Now - $captured
         $message = if ($Provider.Error -or $age.TotalMinutes -ge 10) {
             'Stale since {0:h:mm tt}' -f $captured
@@ -42,7 +42,7 @@ function Update-Provider {
     if ($Provider.Process -and $Provider.Output.IsCompleted -and $Provider.Process.HasExited) {
         try {
             $result = $Provider.Output.GetAwaiter().GetResult() | ConvertFrom-Json
-            if ($null -eq $result.CapturedAt) { throw "$($Provider.Name) usage unavailable. $($result.Error)" }
+            if (!(ConvertTo-LocalTime $result.CapturedAt)) { throw "$($Provider.Name) usage unavailable. $($result.Error)" }
             $Provider.Snapshot = $result
             $Provider.Error = $null
         }
@@ -83,7 +83,8 @@ function Update-Quotas {
     if ([IO.File]::Exists($claudePath)) {
         try {
             $saved = [IO.File]::ReadAllText($claudePath) | ConvertFrom-Json
-            if (!$claude.Snapshot -or $saved.CapturedAt -gt $claude.Snapshot.CapturedAt) {
+            $savedAt = ConvertTo-LocalTime $saved.CapturedAt
+            if ($savedAt -and (!$claude.Snapshot -or $savedAt -gt (ConvertTo-LocalTime $claude.Snapshot.CapturedAt))) {
                 $claude.Snapshot = $saved
             }
         }
@@ -92,21 +93,22 @@ function Update-Quotas {
         }
     }
 
-    Show-Quota $claude $now
-    Show-Quota $codex $now
+    foreach ($provider in @($claude, $codex)) {
+        try { Show-Quota $provider $now }
+        catch {
+            # An error in a timer would close the whole widget.
+            $provider.Status.Text = 'Usage unavailable'
+            $provider.Status.ToolTip = $_.Exception.GetBaseException().Message
+        }
+    }
 }
 
 try {
-    Add-Type -Path @((Join-Path $PSScriptRoot 'WidgetWindow.cs'), (Join-Path $PSScriptRoot 'QuotaDisplayRow.cs'))
+    Add-Type -Path (Join-Path $PSScriptRoot 'QuotaDisplayRow.cs')
     $xaml = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'QuotaWidget.xaml') -Raw -Encoding UTF8
     $window = [Windows.Markup.XamlReader]::Parse($xaml)
-    $baseWidth = $window.Width
-    $scale = $window.FindName('WidgetScale')
     $folder = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'DesktopQuotaWidget'
-    $layoutPath = Join-Path $folder 'layout.json'
     $claudePath = Join-Path $folder 'claude-usage.json'
-    $savedLayout = Read-WidgetLayout
-    $resize = @{}
     $claude = @{
         Name = 'Claude'; Helper = Join-Path $PSScriptRoot 'ReadClaudeQuota.ps1'
         List = $window.FindName('ClaudeWindows'); Status = $window.FindName('ClaudeStatus')
@@ -123,9 +125,7 @@ try {
     }
 
     $window.FindName('CloseButton').Add_Click({ $window.Close() })
-    $window.FindName('PinWidget').Add_Checked({ $window.Topmost = $true })
-    $window.FindName('PinWidget').Add_Unchecked({ $window.Topmost = $false })
-    Initialize-WidgetLayout -TopOffset 575
+    Initialize-WidgetLayout
     $timer = [Windows.Threading.DispatcherTimer]::new()
     $timer.Interval = [TimeSpan]::FromSeconds(2)
     $timer.Add_Tick({ Update-Quotas })
