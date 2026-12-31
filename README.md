@@ -118,7 +118,7 @@ It changes the active power plan only when you choose **Apply**.
 
 ## Known limits
 
-- The layout is tested with simulated screen sizes. A real laptop dock has not been confirmed yet.
+- The automatic tests use simulated screen sizes, not real monitors.
 - The widgets rely on how Windows arranges the desktop, so a Windows update can change how they behave.
 
 ## Development
