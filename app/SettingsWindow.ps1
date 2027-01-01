@@ -96,14 +96,22 @@ function Show-Widget {
             Add-Choice $optionChoices 'On' 'On'
             Add-Choice $optionChoices 'Paused' 'Paused'
         }
+        'Projects' {
+            $label = 'Sync every'
+            $names = @{ 15 = '15 minutes'; 60 = '1 hour'; 240 = '4 hours'; 1440 = '1 day' }
+            foreach ($minutes in [WidgetSettings]::SyncChoices) { Add-Choice $optionChoices $names[$minutes] $minutes }
+            $trackerBox.Text = [WidgetSettings]::Load().TrackerUrl
+        }
     }
     $window.FindName('OptionRow').Visibility = if ($label) { 'Visible' } else { 'Collapsed' }
     $window.FindName('OptionLabel').Text = $label
+    $window.FindName('TrackerRow').Visibility = if ($title -eq 'Projects') { 'Visible' } else { 'Collapsed' }
     $window.FindName('WidgetNote').Text = switch ($title) {
         'Command Feed' { 'Commands are recorded also when this widget is off. Choose Paused to stop that.' }
         'AI Usage' { 'The widget does not ask for the usage of a hidden side.' }
         'Quick Files' { 'To change a link, right-click it on the widget.' }
         'Power settings' { 'This only changes how the widget looks. It does not change your power plan.' }
+        'Projects' { 'Each sync asks Claude Code to read the tracker, which uses a little of your Claude usage. The tracker is never changed.' }
         default { '' }
     }
     Show-Settings
@@ -136,18 +144,67 @@ function Show-Settings {
     switch ($title) {
         'Usage Monitor' { Select-Choice $optionChoices $settings.UpdateSeconds }
         'AI Usage' { Select-Choice $optionChoices $settings.QuotaShow }
+        'Projects' { Select-Choice $optionChoices $settings.SyncMinutes }
         'Command Feed' { Select-Choice $optionChoices $(if ([IO.File]::Exists($pausePath)) { 'Paused' } else { 'On' }) }
     }
 
     Select-Choice $themes $settings.Theme
     Select-Choice $accents $settings.Accent
-    if (!$opacityTimer.IsEnabled) {
+    if (!$sliderTimer.IsEnabled) {
+        # The size that fits depends on the main screen.
+        $shown = [WidgetSettings]::Load()
+        $shown.Fit([WidgetWindow]::MainArea())
         $script:loading = $true
-        $opacitySlider.Value = $settings.Opacity
-        $script:loading = $false
-        $opacityLabel.Text = "Background opacity: $($settings.Opacity)%"
+        try {
+            $sizeSlider.Maximum = [Math]::Max([WidgetHost+Sizer]::Largest(), $sizeSlider.Minimum + 2)
+            foreach ($entry in $sliders) {
+                $value = & $entry.Read $(if ($entry.Slider -eq $sizeSlider) { $shown } else { $settings })
+                $entry.Slider.Value = $value
+                $entry.Label.Text = & $entry.Text $value
+            }
+        }
+        finally { $script:loading = $false }
     }
     $lockSwitch.IsChecked = $settings.Locked
+    foreach ($name in $flags.Keys) { $window.FindName($name).IsChecked = $settings.($flags[$name]) }
+}
+
+# A slider saves its value a moment after the last movement.
+function Add-Slider {
+    param([string]$Name, [scriptblock]$Text, [scriptblock]$Save, [scriptblock]$Read)
+
+    $entry = @{ Slider = $window.FindName("$($Name)Slider"); Label = $window.FindName("$($Name)Label"); Text = $Text; Save = $Save; Read = $Read; Waiting = $false }
+    $entry.Slider.Tag = $entry
+    $entry.Slider.Add_ValueChanged({
+        param($source, $e)
+        if ($script:loading) { return }
+        $source.Tag.Label.Text = & $source.Tag.Text ([int]$source.Value)
+        $source.Tag.Waiting = $true
+        $sliderTimer.Stop()
+        $sliderTimer.Start()
+    })
+    $sliders.Add($entry)
+}
+
+function Save-Sliders {
+    foreach ($entry in $sliders) {
+        if (!$entry.Waiting) { continue }
+        $entry.Waiting = $false
+        try { & $entry.Save ([int]$entry.Slider.Value); Set-Status '' }
+        catch { Set-Status "Could not save. $($_.Exception.GetBaseException().Message)" }
+    }
+    [WidgetWindow]::Tell([WidgetWindow]::Refresh)
+}
+
+function Save-Tracker {
+    $url = $trackerBox.Text.Trim() -replace '[#?].*$', ''
+    if ($url -eq [WidgetSettings]::Load().TrackerUrl) { $trackerBox.Text = $url; return }
+    if ($url -and ![WidgetSettings]::IsTracker($url)) {
+        Set-Status 'This is not the address of a Claude artifact. It starts with https://claude.ai/artifact/'
+        return
+    }
+    $trackerBox.Text = $url
+    Save-Change { param($s) $s.TrackerUrl = $url }.GetNewClosure()
 }
 
 function Show-Startup { $startSwitch.IsChecked = @(Get-WidgetShortcut $root $startupFolder).Count -gt 0 }
@@ -167,8 +224,8 @@ try {
     $optionChoices = $window.FindName('OptionChoices')
     $themes = $window.FindName('Themes')
     $accents = $window.FindName('Accents')
-    $opacityLabel = $window.FindName('OpacityLabel')
-    $opacitySlider = $window.FindName('OpacitySlider')
+    $sizeSlider = $window.FindName('SizeSlider')
+    $trackerBox = $window.FindName('TrackerBox')
     $lockSwitch = $window.FindName('LockSwitch')
     $startSwitch = $window.FindName('StartSwitch')
     $script:look = $null
@@ -205,20 +262,29 @@ try {
     }
     foreach ($theme in [WidgetTheme]::ThemeChoices) { Add-Choice $themes $theme $theme }
 
-    # Saves the opacity a moment after the last movement of the slider.
-    $opacityTimer = [Windows.Threading.DispatcherTimer]::new()
-    $opacityTimer.Interval = [TimeSpan]::FromMilliseconds(150)
-    $opacityTimer.Add_Tick({
-        $opacityTimer.Stop()
-        $percent = [int]$opacitySlider.Value
-        Save-Change { param($s) $s.Opacity = $percent }.GetNewClosure()
-    })
-    $opacitySlider.Add_ValueChanged({
-        if ($script:loading) { return }
-        $opacityLabel.Text = "Background opacity: $([int]$opacitySlider.Value)%"
-        $opacityTimer.Stop()
-        $opacityTimer.Start()
-    })
+    $sliders = [Collections.Generic.List[object]]::new()
+    $sliderTimer = [Windows.Threading.DispatcherTimer]::new()
+    $sliderTimer.Interval = [TimeSpan]::FromMilliseconds(150)
+    $sliderTimer.Add_Tick({ $sliderTimer.Stop(); Save-Sliders; Show-Settings })
+    $sizer = [WidgetHost+Sizer]::new()
+    Add-Slider 'Size' { param($v) 'Widget size: {0:0}%' -f (100 * $v / [WidgetSettings]::DefaultWidth) } { param($v) $sizer.Set($v) } { param($s) $s.Width }
+    Add-Slider 'Opacity' { param($v) "Background opacity: $v%" } { param($v) [WidgetSettings]::Update({ param($s) $s.Opacity = $v }.GetNewClosure()) } { param($s) $s.Opacity }
+    Add-Slider 'Warn' { param($v) "When Claude or Codex usage reaches $v%" } { param($v) [WidgetSettings]::Update({ param($s) $s.SetWarnPercent($v) }.GetNewClosure()) } { param($s) $s.WarnPercent }
+    Add-Slider 'Final' { param($v) "When Claude or Codex usage reaches $v%" } { param($v) [WidgetSettings]::Update({ param($s) $s.SetFinalPercent($v) }.GetNewClosure()) } { param($s) $s.FinalPercent }
+    Add-Slider 'Command' { param($v) "When a command finishes or fails after $v $(if ($v -eq 1) { 'minute' } else { 'minutes' }) or more" } { param($v) [WidgetSettings]::Update({ param($s) $s.CommandMinutes = $v }.GetNewClosure()) } { param($s) $s.CommandMinutes }
+
+    # Switches that only save a yes or a no.
+    $flags = @{ SnapSwitch = 'Snap'; WarnSwitch = 'WarnOn'; FinalSwitch = 'FinalOn'; CommandSwitch = 'CommandOn' }
+    foreach ($name in $flags.Keys) {
+        $window.FindName($name).Add_Click({
+            param($source, $e)
+            $field = $flags[$source.Name]
+            $on = $source.IsChecked -eq $true
+            Save-Change { param($s) $s.$field = $on }.GetNewClosure()
+        })
+    }
+    $trackerBox.Add_LostKeyboardFocus({ Save-Tracker })
+    $trackerBox.Add_KeyDown({ param($source, $e) if ($e.Key -eq 'Return') { Save-Tracker } })
 
     $list.AddHandler($clickEvent, [Windows.RoutedEventHandler]{
         param($source, $e)
@@ -242,6 +308,7 @@ try {
         switch ($titles[$list.SelectedIndex]) {
             'Usage Monitor' { Save-Change { param($s) $s.UpdateSeconds = [int]$value }.GetNewClosure() }
             'AI Usage' { Save-Change { param($s) $s.QuotaShow = $value }.GetNewClosure() }
+            'Projects' { Save-Change { param($s) $s.SyncMinutes = [int]$value }.GetNewClosure() }
             'Command Feed' {
                 # The same file as the Pause button of the widget. The hook program reads it.
                 try {
@@ -298,16 +365,18 @@ try {
     $timer.Start()
     $window.Add_Closed({
         $timer.Stop()
-        # A last movement of the slider can still wait.
-        if ($opacityTimer.IsEnabled) {
-            $opacityTimer.Stop()
-            $percent = [int]$opacitySlider.Value
-            try {
-                [WidgetSettings]::Update({ param($s) $s.Opacity = $percent }.GetNewClosure())
-                [WidgetWindow]::Tell([WidgetWindow]::Refresh)
-            }
-            catch { }
-        }
+        # A last movement of a slider can still wait.
+        if ($sliderTimer.IsEnabled) { $sliderTimer.Stop(); Save-Sliders }
+    })
+    # The last size, but never larger than the main screen. The window opens in the middle of that screen.
+    $size = try { [WidgetSettings]::Load().Window } catch { [WidgetSettings]::WindowWidth, [WidgetSettings]::WindowHeight }
+    $window.Width = [Math]::Min($size[0], [Windows.SystemParameters]::WorkArea.Width)
+    $window.Height = [Math]::Min($size[1], [Windows.SystemParameters]::WorkArea.Height)
+    $window.Add_Closing({
+        $box = $window.RestoreBounds
+        if ($box.IsEmpty) { return }
+        $size = [int[]]([Math]::Round($box.Width), [Math]::Round($box.Height))
+        try { [WidgetSettings]::Update({ param($s) $s.Window = $size }.GetNewClosure()) } catch { }
     })
     [void]$window.ShowDialog()
 }

@@ -216,7 +216,12 @@ public sealed class WidgetHost
     public void SaveHere()
     {
         int[] now = WidgetWindow.Bounds(handle), area = WidgetWindow.MainArea();
-        WidgetSettings.Update(delegate(WidgetSettings s) { s.Fit(area); s.Place(window.Title, now[0], now[1], area); });
+        WidgetSettings.Update(delegate(WidgetSettings s)
+        {
+            s.Fit(area);
+            int[] place = s.SnapTo(window.Title, now[0], now[1]);
+            s.Place(window.Title, place[0], place[1], area);
+        });
         WidgetWindow.Tell(WidgetWindow.Refresh);
     }
 
@@ -257,6 +262,49 @@ public sealed class WidgetHost
         int[] area = WidgetWindow.MainArea();
         WidgetSettings.Update(delegate(WidgetSettings s) { s.Fit(area); s.Resize(width, area); });
         WidgetWindow.Tell(WidgetWindow.Refresh);
+    }
+
+    // For the size slider. All steps start from the layout before the first step, so the places do not drift.
+    public sealed class Sizer
+    {
+        private WidgetSettings start;
+        private string last;
+
+        public static int Largest()
+        {
+            int[] area = WidgetWindow.MainArea();
+            WidgetSettings trial = WidgetSettings.Load();
+            trial.Fit(area);
+            trial.Resize(int.MaxValue, area);
+            return trial.Width;
+        }
+
+        public void Set(int width)
+        {
+            int[] area = WidgetWindow.MainArea();
+            WidgetSettings.Update(delegate(WidgetSettings s)
+            {
+                s.Fit(area);
+                if (start == null || Layout(s) != last)
+                {
+                    // Another program changed the layout since the last step.
+                    start = WidgetSettings.Load();
+                    start.Fit(area);
+                }
+                s.Width = start.Width;
+                foreach (string name in start.Places.Keys) s.Places[name] = (int[])start.Places[name].Clone();
+                if (width != start.Width) s.Resize(width, area);
+                last = Layout(s);
+            });
+            WidgetWindow.Tell(WidgetWindow.Refresh);
+        }
+
+        private static string Layout(WidgetSettings s)
+        {
+            string text = s.Width.ToString();
+            foreach (string name in s.Places.Keys) text += "|" + name + s.Places[name][0] + "," + s.Places[name][1];
+            return text;
+        }
     }
 
     private IntPtr OnMessage(IntPtr target, int type, IntPtr first, IntPtr second, ref bool handled)

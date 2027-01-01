@@ -2,6 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, System.Windows.Forms, System.Web.Extensions
 . (Join-Path $PSScriptRoot 'WidgetLayout.ps1')
+. (Join-Path $PSScriptRoot 'ShowAlert.ps1')
 
 function Set-Status {
     param([string]$Text, [string]$Detail)
@@ -20,6 +21,9 @@ function Show-Pause {
 function Update-Feed {
     try {
         $log.Update([DateTime]::Now)
+        foreach ($row in $log.TakeLong($widgetHost.Settings.CommandMinutes)) {
+            if ($widgetHost.Settings.CommandOn) { try { Send-CommandAlert $row } catch { } }
+        }
         $emptyLabel.Visibility = if ($log.Rows.Count) { 'Collapsed' } else { 'Visible' }
         Show-Pause
         if ($statusLabel.Text -ne 'Paused') { Set-Status $(if ($log.Running) { "$($log.Running) running" }) }

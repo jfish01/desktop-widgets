@@ -1,5 +1,5 @@
 # Loads the shared widget code. All widgets use the same settings file: see WidgetSettings.cs.
-Add-Type -Path @('WidgetSettings.cs', 'WidgetWindow.cs', 'WidgetControl.cs', 'WidgetTheme.cs', 'WidgetMenu.cs', 'WidgetHost.cs', 'SettingsHost.cs' | ForEach-Object { Join-Path $PSScriptRoot $_ }) `
+Add-Type -Path @('WidgetSettings.cs', 'WidgetWindow.cs', 'WidgetControl.cs', 'WidgetTheme.cs', 'WidgetMenu.cs', 'WidgetHost.cs', 'SettingsHost.cs', 'WidgetAlerts.cs' | ForEach-Object { Join-Path $PSScriptRoot $_ }) `
     -ReferencedAssemblies PresentationFramework, PresentationCore, WindowsBase, System.Xaml, System.Core
 
 [WidgetControl]::AppFolder = $PSScriptRoot

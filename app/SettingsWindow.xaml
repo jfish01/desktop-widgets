@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Widget settings" Width="690" Height="410" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        Title="Widget settings" Width="400" Height="600" MinWidth="340" MinHeight="380" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Back}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI" FontSize="13"
         UseLayoutRounding="True">
   <Window.Resources>
@@ -99,7 +99,7 @@
     <Style TargetType="RadioButton">
       <Setter Property="Background" Value="{DynamicResource Button}"/>
       <Setter Property="Foreground" Value="{DynamicResource Text}"/>
-      <Setter Property="Margin" Value="6,3,0,3"/>
+      <Setter Property="Margin" Value="0,3,6,3"/>
       <Setter Property="Padding" Value="11,4"/>
       <Setter Property="Template">
         <Setter.Value>
@@ -182,8 +182,70 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="10"/>
+      <Setter Property="MinWidth" Value="10"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Track x:Name="PART_Track" IsDirectionReversed="True">
+              <Track.Thumb>
+                <Thumb>
+                  <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                      <Border x:Name="Bar" Background="{DynamicResource IconLine}" CornerRadius="3" Margin="2,2,2,2"/>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                          <Setter TargetName="Bar" Property="Background" Value="{DynamicResource Grip}"/>
+                        </Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+            </Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource Text}"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource Selection}"/>
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="Field" Background="{DynamicResource Field}" BorderBrush="{DynamicResource FieldLine}" BorderThickness="1" CornerRadius="5" Padding="6,0">
+              <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource Hover}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource Focus}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Page" TargetType="ScrollViewer">
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+      <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+      <Setter Property="Focusable" Value="False"/>
+    </Style>
+    <!-- A label with its choices below it. -->
+    <Style x:Key="Group" TargetType="StackPanel">
+      <Setter Property="Margin" Value="0,8,0,6"/>
+    </Style>
+    <Style x:Key="Head" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
     <Style x:Key="Row" TargetType="DockPanel">
-      <Setter Property="MinHeight" Value="46"/>
+      <Setter Property="MinHeight" Value="42"/>
       <Setter Property="LastChildFill" Value="False"/>
     </Style>
     <Style x:Key="Label" TargetType="TextBlock">
@@ -200,72 +262,118 @@
                TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
     <TabControl x:Name="Tabs">
       <TabItem Header="Widgets">
-        <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220"/>
-            <ColumnDefinition Width="*"/>
-          </Grid.ColumnDefinitions>
-          <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,1,0" Padding="10,12">
-            <ListBox x:Name="WidgetList" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Widgets"/>
-          </Border>
-          <StackPanel Grid.Column="1" Margin="22,16,22,0">
-            <TextBlock x:Name="WidgetName" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8"/>
-            <DockPanel Style="{StaticResource Row}">
-              <TextBlock Text="Show on desktop" Style="{StaticResource Label}"/>
-              <CheckBox x:Name="ShowSwitch" DockPanel.Dock="Right" AutomationProperties.Name="Show on desktop"/>
-            </DockPanel>
-            <DockPanel Style="{StaticResource Row}">
-              <TextBlock Text="Accent color" Style="{StaticResource Label}"/>
-              <StackPanel x:Name="WidgetAccents" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"/>
-            </DockPanel>
-            <DockPanel x:Name="OptionRow" Style="{StaticResource Row}">
-              <TextBlock x:Name="OptionLabel" Style="{StaticResource Label}"/>
-              <StackPanel x:Name="OptionChoices" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"/>
-            </DockPanel>
-            <TextBlock x:Name="WidgetNote" Style="{StaticResource Note}" Margin="0,8,0,0"/>
+        <ScrollViewer Style="{StaticResource Page}">
+          <StackPanel>
+            <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" Padding="10,8">
+              <ListBox x:Name="WidgetList" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Widgets"
+                       ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+            </Border>
+            <StackPanel Margin="20,12,20,14">
+              <TextBlock x:Name="WidgetName" FontSize="17" FontWeight="SemiBold"/>
+              <DockPanel Style="{StaticResource Row}">
+                <CheckBox x:Name="ShowSwitch" DockPanel.Dock="Right" AutomationProperties.Name="Show on desktop"/>
+                <TextBlock Text="Show on desktop" Style="{StaticResource Label}"/>
+              </DockPanel>
+              <StackPanel Style="{StaticResource Group}">
+                <TextBlock Text="Accent color"/>
+                <WrapPanel x:Name="WidgetAccents" Margin="0,3,0,0"/>
+              </StackPanel>
+              <StackPanel x:Name="OptionRow" Style="{StaticResource Group}">
+                <TextBlock x:Name="OptionLabel"/>
+                <WrapPanel x:Name="OptionChoices" Margin="0,3,0,0"/>
+              </StackPanel>
+              <StackPanel x:Name="TrackerRow" Style="{StaticResource Group}" Visibility="Collapsed">
+                <TextBlock Text="Build Tracker address"/>
+                <TextBox x:Name="TrackerBox" Margin="0,5,0,0" AutomationProperties.Name="Build Tracker address"/>
+              </StackPanel>
+              <TextBlock x:Name="WidgetNote" Style="{StaticResource Note}" Margin="0,8,0,0"/>
+            </StackPanel>
           </StackPanel>
-        </Grid>
+        </ScrollViewer>
       </TabItem>
       <TabItem Header="Look">
-        <StackPanel Margin="22,16,22,0">
-          <DockPanel Style="{StaticResource Row}">
-            <TextBlock Text="Theme" Style="{StaticResource Label}"/>
-            <StackPanel x:Name="Themes" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"/>
-          </DockPanel>
-          <DockPanel Style="{StaticResource Row}">
-            <TextBlock Text="Accent color" Style="{StaticResource Label}"/>
-            <StackPanel x:Name="Accents" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"/>
-          </DockPanel>
-          <DockPanel Style="{StaticResource Row}">
-            <TextBlock x:Name="OpacityLabel" Text="Background opacity" Style="{StaticResource Label}"/>
-            <Slider x:Name="OpacitySlider" DockPanel.Dock="Right" Width="220" Minimum="40" Maximum="100" SmallChange="5" LargeChange="10"
-                    TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="Background opacity"/>
-          </DockPanel>
-          <DockPanel Style="{StaticResource Row}">
-            <TextBlock Text="Theme, colors and opacity" Style="{StaticResource Label}"/>
-            <Button x:Name="ResetButton" DockPanel.Dock="Right" Content="Back to the original look" Style="{StaticResource ActionButton}" VerticalAlignment="Center"/>
-          </DockPanel>
-          <TextBlock Style="{StaticResource Note}" Margin="0,8,0,0"
-                     Text="Colors that show a status, such as a failed command or battery power, do not change with the accent color."/>
-        </StackPanel>
+        <ScrollViewer Style="{StaticResource Page}">
+          <StackPanel Margin="20,10,20,14">
+            <StackPanel Style="{StaticResource Group}">
+              <TextBlock Text="Theme"/>
+              <WrapPanel x:Name="Themes" Margin="0,3,0,0"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Group}">
+              <TextBlock Text="Accent color"/>
+              <WrapPanel x:Name="Accents" Margin="0,3,0,0"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Group}">
+              <TextBlock x:Name="SizeLabel" Text="Widget size"/>
+              <Slider x:Name="SizeSlider" Minimum="338" Maximum="800" SmallChange="2" LargeChange="20" TickFrequency="2" IsSnapToTickEnabled="True"
+                    IsMoveToPointEnabled="True" Margin="4,2,4,0" AutomationProperties.Name="Widget size"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Group}">
+              <TextBlock x:Name="OpacityLabel" Text="Background opacity"/>
+              <Slider x:Name="OpacitySlider" Minimum="40" Maximum="100" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True"
+                    IsMoveToPointEnabled="True" Margin="4,2,4,0" AutomationProperties.Name="Background opacity"/>
+            </StackPanel>
+            <Button x:Name="ResetButton" Content="Back to the original look" Style="{StaticResource ActionButton}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+            <TextBlock Style="{StaticResource Note}" Margin="0,10,0,0"
+                       Text="This resets the theme, colors and opacity, not the size. Colors that show a status, such as a failed command or battery power, do not change with the accent color."/>
+          </StackPanel>
+        </ScrollViewer>
       </TabItem>
       <TabItem Header="General">
-        <StackPanel Margin="22,16,22,0">
-          <DockPanel Style="{StaticResource Row}">
-            <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="Lock place and size"/>
-              <TextBlock Text="Turn this off to drag or resize the widgets." Style="{StaticResource Note}"/>
-            </StackPanel>
-            <CheckBox x:Name="LockSwitch" DockPanel.Dock="Right" AutomationProperties.Name="Lock place and size"/>
-          </DockPanel>
-          <DockPanel Style="{StaticResource Row}" Margin="0,8,0,0">
-            <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="Start with Windows"/>
-              <TextBlock Text="Opens the widgets that are on." Style="{StaticResource Note}"/>
-            </StackPanel>
-            <CheckBox x:Name="StartSwitch" DockPanel.Dock="Right" AutomationProperties.Name="Start with Windows"/>
-          </DockPanel>
-        </StackPanel>
+        <ScrollViewer Style="{StaticResource Page}">
+          <StackPanel Margin="20,10,20,14">
+            <DockPanel Style="{StaticResource Row}">
+              <CheckBox x:Name="LockSwitch" DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Lock place and size"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Lock place and size"/>
+                <TextBlock Text="Turn this off to drag or resize the widgets." Style="{StaticResource Note}"/>
+              </StackPanel>
+            </DockPanel>
+            <DockPanel Style="{StaticResource Row}" Margin="0,6,0,0">
+              <CheckBox x:Name="SnapSwitch" DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Snap to align"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Snap to align"/>
+                <TextBlock Text="A widget that you drag lines up with the widgets near it." Style="{StaticResource Note}"/>
+              </StackPanel>
+            </DockPanel>
+            <DockPanel Style="{StaticResource Row}" Margin="0,6,0,0">
+              <CheckBox x:Name="StartSwitch" DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Start with Windows"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Start with Windows"/>
+                <TextBlock Text="Opens the widgets that are on." Style="{StaticResource Note}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Margin="0,12,0,10"/>
+            <TextBlock Text="Alerts" Style="{StaticResource Head}"/>
+            <TextBlock Text="Windows notifications. Usage alerts need the AI Usage widget, and command alerts need Command Feed." Style="{StaticResource Note}" Margin="0,2,0,4"/>
+            <DockPanel Style="{StaticResource Row}">
+              <CheckBox x:Name="WarnSwitch" DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="First usage warning"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="First usage warning"/>
+              </StackPanel>
+            </DockPanel>
+            <TextBlock x:Name="WarnLabel" Style="{StaticResource Note}"/>
+            <Slider x:Name="WarnSlider" Minimum="50" Maximum="99" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True"
+                    IsMoveToPointEnabled="True" Margin="4,2,4,0" AutomationProperties.Name="First usage warning percentage"/>
+            <DockPanel Style="{StaticResource Row}" Margin="0,6,0,0">
+              <CheckBox x:Name="FinalSwitch" DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Final usage warning"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Final usage warning"/>
+              </StackPanel>
+            </DockPanel>
+            <TextBlock x:Name="FinalLabel" Style="{StaticResource Note}"/>
+            <Slider x:Name="FinalSlider" Minimum="51" Maximum="100" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True"
+                    IsMoveToPointEnabled="True" Margin="4,2,4,0" AutomationProperties.Name="Final usage warning percentage"/>
+            <DockPanel Style="{StaticResource Row}" Margin="0,6,0,0">
+              <CheckBox x:Name="CommandSwitch" DockPanel.Dock="Right" Margin="12,0,0,0" AutomationProperties.Name="Long command finished"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Long command finished"/>
+              </StackPanel>
+            </DockPanel>
+            <TextBlock x:Name="CommandLabel" Style="{StaticResource Note}"/>
+            <Slider x:Name="CommandSlider" Minimum="1" Maximum="60" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True"
+                    IsMoveToPointEnabled="True" Margin="4,2,4,0" AutomationProperties.Name="Long command minutes"/>
+          </StackPanel>
+        </ScrollViewer>
       </TabItem>
     </TabControl>
   </DockPanel>

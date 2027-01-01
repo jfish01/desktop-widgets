@@ -82,7 +82,7 @@ function Get-Open { (@([WidgetSettings]::Widgets | ForEach-Object { $_[0] } | Wh
 function Get-Saved { [WidgetSettings]::Load() }
 
 $type = [Windows.Automation.ControlType]
-$all = 'Usage Monitor,Command Feed,Power settings,AI Usage,Quick Files'
+$all = 'Usage Monitor,Command Feed,Power settings,AI Usage,Quick Files,Projects'
 $processes = @(Get-Process powershell, WidgetTray -ErrorAction SilentlyContinue | ForEach-Object Id)
 try {
     if (!(Test-Path (Join-Path $app 'WidgetTray.exe'))) { & (Join-Path $app 'Build-Launcher.ps1') }
@@ -90,9 +90,10 @@ try {
     $launcher = Join-Path $app 'WidgetLauncher.exe'
 
     # Power settings is off before the start.
-    [WidgetSettings]::Update({ param($s) $s.SetOn('Power settings', $false) })
+    # The settings window is high enough to show each page without scrolling.
+    [WidgetSettings]::Update({ param($s) $s.SetOn('Power settings', $false); $s.Window = 420, 900 })
     Start-Process $launcher '--saved'
-    Assert-Equal 'start with Windows: only the widgets that are on' $true (Wait-Until { (Get-Open) -eq 'Usage Monitor,Command Feed,AI Usage,Quick Files' })
+    Assert-Equal 'start with Windows: only the widgets that are on' $true (Wait-Until { (Get-Open) -eq 'Usage Monitor,Command Feed,AI Usage,Quick Files,Projects' })
     Start-Process $launcher 'PowerWidget.ps1'
     Assert-Equal 'the launcher turns one widget on' "True " "$(Wait-Until { (Get-Open) -eq $all }) $((Get-Saved).Off -join ',')"
     Start-Sleep 4
@@ -141,6 +142,11 @@ try {
     Invoke-Click $settings 'On' $type::RadioButton
     Assert-Equal 'Command Feed: pause and record again' 'True False' "$paused $(Test-Path $pause)"
 
+    Invoke-Click $settings 'Projects settings' $type::ListItem
+    Invoke-Click $settings '4 hours' $type::RadioButton
+    Assert-Equal 'Projects: sync time' 240 (Get-Saved).SyncMinutes
+    Save-Picture '4-settings-projects' $area
+
     # The look.
     Invoke-Click $settings 'Look' $type::TabItem
     foreach ($theme in 'Midnight', 'Plum', 'Light') {
@@ -156,6 +162,12 @@ try {
     Assert-Equal 'accent for all, and opacity' 'Violet 40' "$((Get-Saved).Accent) $((Get-Saved).Opacity)"
     Start-Sleep 1
     Save-Picture '6-light-violet'
+    $width = (Get-Saved).Width
+    $slider = (Get-Named $settings 'Widget size' $type::Slider).Current.BoundingRectangle
+    Invoke-Mouse ($slider.X + 5) ($slider.Y + $slider.Height / 2)
+    Start-Sleep 2
+    $widths = @([WidgetWindow]::All() | ForEach-Object { [WidgetWindow]::Bounds($_)[2] } | Sort-Object -Unique)
+    Assert-Equal 'the size slider makes all widgets smaller' 'True 1' "$((Get-Saved).Width -lt $width) $($widths.Count)"
     Invoke-Click $settings 'Back to the original look' $type::Button
     Assert-Equal 'back to the original look' 'Graphite Original 100 0' "$((Get-Saved).Theme) $((Get-Saved).Accent) $((Get-Saved).Opacity) $((Get-Saved).Accents.Count)"
 
@@ -164,6 +176,8 @@ try {
     Invoke-Click $settings 'Lock place and size' $type::CheckBox
     Assert-Equal 'unlock' $false (Get-Saved).Locked
     Invoke-Click $settings 'Lock place and size' $type::CheckBox
+    foreach ($name in 'Snap to align', 'First usage warning', 'Long command finished') { Invoke-Click $settings $name $type::CheckBox }
+    Assert-Equal 'switches for snap and alerts' 'False False True False' "$((Get-Saved).Snap) $((Get-Saved).WarnOn) $((Get-Saved).FinalOn) $((Get-Saved).CommandOn)"
     $shortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'Desktop Widgets.lnk'
     Invoke-Click $settings 'Start with Windows' $type::CheckBox
     $added = Wait-Until { Test-Path $shortcut } 5
@@ -194,17 +208,17 @@ try {
     foreach ($window in [WidgetWindow]::All()) { [WidgetWindow]::Close($window) }
     [void](Wait-Until { (Get-Open) -eq '' } 10)
     Start-Process $launcher '--open'; Start-Process $launcher '--open'
-    $opened = Wait-Until { (Get-Open) -eq 'Usage Monitor,Command Feed,Power settings,AI Usage' -and (Get-Named $desktop 'Widget settings' $type::Window) }
+    $opened = Wait-Until { (Get-Open) -eq 'Usage Monitor,Command Feed,Power settings,AI Usage,Projects' -and (Get-Named $desktop 'Widget settings' $type::Window) }
     Start-Sleep 5
     $windows = $desktop.FindAll('Children', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, 'Widget settings')).Count
-    Assert-Equal 'the icon opens the widgets that are on and the settings, each one time' 'True 4 1' "$opened $([WidgetWindow]::All().Count) $windows"
+    Assert-Equal 'the icon opens the widgets that are on and the settings, each one time' 'True 5 1' "$opened $([WidgetWindow]::All().Count) $windows"
     Save-Picture '10-icon'
     [WidgetWindow]::Tell([WidgetWindow]::Hide); Start-Sleep 2
     $settings = Get-Named $desktop 'Widget settings' $type::Window
     $settings.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState('Minimized'); Start-Sleep 1
     Start-Process $launcher '--open'; Start-Sleep 3
     $shown = @([WidgetWindow]::All() | Where-Object { [WidgetWindow]::IsShown($_) }).Count
-    Assert-Equal 'the icon shows hidden widgets and the open settings window' 'Normal 4' "$($settings.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Current.WindowVisualState) $shown"
+    Assert-Equal 'the icon shows hidden widgets and the open settings window' 'Normal 5' "$($settings.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Current.WindowVisualState) $shown"
 
     # All off: only the settings open.
     foreach ($window in [WidgetWindow]::All()) { [WidgetWindow]::Close($window) }

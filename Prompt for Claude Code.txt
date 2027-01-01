@@ -22,6 +22,6 @@ If it looks safe:
    I already have. I will approve the Codex hooks myself in Codex.
 4. Open the widgets with the new Desktop Widgets icon. Confirm that Quick Files shows six
    links (empty on a new installation) and that AI Usage, Power Settings and Usage
-   Monitor show data. Do not choose Apply in Power Settings, because that changes my
-   Windows settings.
+   Monitor show data. Projects stays empty until I enter a tracker address. Do not
+   choose Apply in Power Settings, because that changes my Windows settings.
 5. Tell me what worked and what I still need to do.

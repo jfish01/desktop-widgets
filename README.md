@@ -1,6 +1,6 @@
 # Desktop Widgets
 
-Desktop widgets for Windows with themes and a settings window: Claude and Codex usage, live command feed, power settings, quick file links, CPU and memory.
+Desktop widgets for Windows with themes and a settings window: Claude and Codex usage, live command feed, project progress, power settings, quick file links, CPU and memory.
 
 <table>
   <tr>
@@ -13,7 +13,7 @@ Desktop widgets for Windows with themes and a settings window: Claude and Codex 
   </tr>
   <tr>
     <td width="50%" valign="top"><b>Usage Monitor</b><br><img src="docs/usage-monitor.png" width="380" alt="Usage Monitor widget"><br>CPU and memory use, with the top five apps</td>
-    <td width="50%" valign="top"><b>Settings</b><br><img src="docs/settings.png" width="380" alt="Widget settings window"><br>Turn widgets on or off, and change their colors and options</td>
+    <td width="50%" valign="top"><b>Projects</b><br><img src="docs/projects.png" width="380" alt="Projects widget"><br>How far each build in your Build Tracker is</td>
   </tr>
 </table>
 
@@ -21,22 +21,32 @@ The pictures show made-up data.
 
 ## How the widgets behave
 
-- They sit on the desktop, behind your apps. They are not on the taskbar or in Alt+Tab, and they stay visible when you press Win+D.
-- All widgets have the same size. If you resize one, all of them change, and so do the spaces between them.
-- There is one layout, on the main screen. It is measured from the top left corner of that screen, so it does not depend on which other screens are connected. If the main screen is too small for the layout, the widgets shrink to fit and return to their normal size on a larger screen.
-- The **Locked** box on any widget locks or unlocks all of them. Clear it to drag a widget by its title or resize from the bottom right corner, then select it again.
-- Right-click a widget for its settings, or to turn any widget on or off.
-- An icon near the clock hides, shows, locks, opens and closes the widgets, and opens the settings. Windows may put it behind the **^** arrow.
+- **On the desktop:** Widgets sit behind your apps, stay off the taskbar and out of Alt+Tab, and remain visible when you press Win+D.
+- **Same size:** All widgets share one size. Change it with the size slider in the settings, or unlock them and drag the bottom right corner of any widget. The spaces between them scale too.
+- **Locked in place:** The **Locked** box on any widget locks or unlocks all of them. Unlock to drag a widget by its title. When you let go, it snaps into line with the widgets near it. You can turn snapping off.
+- **One layout:** Positions are measured from the top left corner of the main screen, so docking or changing monitors does not move them. On a smaller main screen they shrink to fit, and they return to their normal size on a larger one.
+- **Right-click menu:** Right-click a widget for its settings, or to turn any widget on or off.
+- **Tray icon:** The icon near the clock hides, shows, locks, opens and closes the widgets, and opens the settings. Windows may put it behind the **^** arrow.
+- **Alerts:** Windows notifications can warn you about high Claude or Codex usage and about long commands that finish or fail. Set the limits in the settings.
 
 The first layout is made for a 1920 x 1080 main screen. On a larger screen, unlock the widgets and move or resize them once.
 
 ## Settings
 
-Right-click a widget and choose its settings, or choose **Settings** from the icon near the clock. Changes show in the widgets within about a second.
+<img src="docs/settings.png" width="300" alt="Widget settings window">
 
-- **Widgets** turns each widget on or off and gives it its own accent color. Usage Monitor can update every 2, 5 or 10 seconds. AI Usage can show both sides, only Claude or only Codex. For Command Feed you can pause recording here.
-- **Look** has four themes (Graphite, Midnight, Plum and Light), one accent color for all widgets, and the opacity of the background. **Back to the original look** undoes all of it.
-- **General** locks the widgets and sets whether they start with Windows.
+Right-click a widget and choose its settings, or choose **Settings** from the icon near the clock. Changes show in the widgets within about a second. Drag a corner or an edge to resize the window. It opens at its last size.
+
+- **Widgets** turns each widget on or off and gives it its own accent color. Usage Monitor can update every 2, 5 or 10 seconds. AI Usage can show both sides, only Claude or only Codex. For Command Feed you can pause recording here. For Projects you enter the address of your Build Tracker and choose how often it syncs.
+- **Look** has four themes (Graphite, Midnight, Plum and Light), one accent color for all widgets, the size of the widgets, and the opacity of the background. The size slider also works while the widgets are locked. **Back to the original look** undoes everything here except the size.
+- **General** locks the widgets, turns **Snap to align** on or off, sets whether the widgets start with Windows, and has the alerts.
+
+### Alerts
+
+Each alert has its own switch and limit. Alerts are normal Windows notifications, so they stay in the notification list, and Do Not Disturb applies to them.
+
+- **First usage warning** and **Final usage warning** come when a Claude or Codex limit reaches 80% and 95%. Each comes once for each limit, and again only after the usage has dropped. They need AI Usage to be on.
+- **Long command finished** comes when a command in Command Feed finishes or fails after 5 minutes or more. It needs Command Feed to be on, and its hooks.
 
 A widget that you turn off stays off after a restart and when you use the desktop icon, and the others keep their places. The X button also turns a widget off. Turn it on again in the settings, the right-click menu or the tray menu. **Close all** in the tray menu only closes the widgets, so they open again with Windows.
 
@@ -61,6 +71,7 @@ To have Claude Code install them, use [Prompt for Claude Code.txt](Prompt%20for%
 - For AI Usage and Command Feed, one or both of these, installed and signed in:
   - [Claude Code](https://code.claude.com/docs/en/setup) command-line program. AI Usage needs a paid Claude plan. The copy inside the Claude desktop app does not count for AI Usage.
   - Codex CLI, signed in with a ChatGPT account.
+- For Projects, Claude Code, signed in with a paid Claude plan, and a Build Tracker artifact that your account can open
 
 If you only have one, that side of AI Usage works and the other shows "Usage unavailable".
 
@@ -117,6 +128,22 @@ The widget does not read your passwords or sign-in tokens, and it sends nothing 
 
 The Claude reply is plain text, so a Claude Code update can change it and break the reader. The widget then shows "Stale" or "Usage unavailable" instead of a wrong number. Point at that text to see the reason.
 
+## How Projects works
+
+Projects shows the builds of a Build Tracker, which is a Claude artifact that keeps the releases of each build in its own database. Each build is one row: green is done, yellow is the rest, and the text below the bar says how many releases wait for a check. Click a row to open that build in your browser.
+
+1. Right-click the widget and choose **Projects settings**.
+2. Paste the address of your Build Tracker. It starts with `https://claude.ai/artifact/`.
+3. Choose how often to sync: every 15 minutes, 1 hour, 4 hours or 1 day. **Sync now** on the widget syncs at once.
+
+Each sync runs Claude Code in the background with a small model and takes about half a minute. It counts toward your Claude usage, a little each time, so a longer time between syncs uses less.
+
+- Claude gets only the two tools for artifacts, and permission to save files in one temporary folder. It gets no permission to change the tracker.
+- The widget checks that every list arrived complete, counts the releases itself and deletes the temporary folder. It keeps only the names and the numbers, in `%USERPROFILE%\.desktop-widgets\projects.json`.
+- If a sync fails, the last numbers stay and the status shows how old they are. Point at it to see the reason.
+
+The widget knows the data format of one kind of tracker: collections named `builds`, `plan` and `progress`, and `builds/ID/data`. Other artifacts do not work.
+
 ## How Quick Files works
 
 Click an empty tile to set its name and path, or choose **Edit** to change all six. You can also right-click a tile. Press Enter to save or Escape to cancel. If you leave the name blank, the widget shows the file or folder name.
@@ -143,6 +170,8 @@ It changes the active power plan only when you choose **Apply**.
 | `app/WidgetTheme.cs` | Themes and accent colors. The layouts use their names, never a fixed color |
 | `app/WidgetMenu.cs`, `app/WidgetControl.cs` | Right-click menu, and turning widgets on and off |
 | `app/Shortcuts.ps1`, `app/DesktopWidgets.ico` | The desktop icon and the shortcut that starts the widgets with Windows |
+| `app/WidgetAlerts.cs`, `app/ShowAlert.ps1` | When an alert comes, and the Windows notification |
+| `app/SyncProjects.ps1`, `app/ProjectSync.ps1`, `app/ProjectCount.cs` | Projects sync, its schedule and the counting |
 | `app/WidgetTray.cs`, `app/WidgetLauncher.cs` | Tray icon and launcher |
 | `app/CommandHook.cs`, `app/CommandLog.cs` | Command Feed hook and log reader |
 | `tests/` | Automatic tests |
@@ -155,6 +184,8 @@ Run the tests:
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests\Test-Quota.ps1
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests\Test-QuickFiles.ps1
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests\Test-CommandFeed.ps1
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests\Test-Alerts.ps1
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests\Test-Projects.ps1
 powershell -NoProfile -STA -ExecutionPolicy RemoteSigned -File tests\Test-WidgetLayout.ps1
 powershell -NoProfile -STA -ExecutionPolicy RemoteSigned -File tests\Test-WidgetSettings.ps1
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests\Test-Install.ps1

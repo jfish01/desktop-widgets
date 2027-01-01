@@ -64,7 +64,7 @@ $docked = 0, 0, 1920, 1020
 $first = $second = $null
 try {
     $settings = [WidgetSettings]::Load()
-    Assert-Equal 'no settings yet: all five widgets, locked' '5 True' "$($settings.Places.Count) $($settings.Locked)"
+    Assert-Equal 'no settings yet: all six widgets, locked' '6 True' "$($settings.Places.Count) $($settings.Locked)"
     Assert-Equal 'every widget is 422 x 256' '422 256' "$($settings.Width) $($settings.Height)"
     Assert-Equal 'the first layout fits without overlap' $true (Test-Layout $settings $docked)
     $original = Format-Layout $settings
@@ -127,6 +127,29 @@ try {
     Wait-Test 1500
     Assert-Equal 'a drag is kept' '100,120,380,231' (Get-Bounds $first)
     Assert-Equal 'a drag does not move the other widget' $beforeOther (Get-Bounds $second)
+
+    # Only one other widget, so there is one place to line up with.
+    $others = 'Usage Monitor', 'Command Feed', 'Power settings', 'Projects'
+    [WidgetSettings]::Update({ param($s) foreach ($name in $others) { $s.SetOn($name, $false) } })
+    $wide = [WidgetSettings]::Load()
+    $near = $wide.Places['Quick Files']
+    $method.SetValue($first.Host, $true); [WidgetWindow]::Move($first.Handle, $near[0] + 9, $near[1] - $wide.Height - 7); $method.SetValue($first.Host, $false)
+    $first.Host.SaveHere()
+    Wait-Test 300
+    Assert-Equal 'a drag near another widget lines up' "$($near[0]),$($near[1] - $wide.Height - 11)" (([WidgetWindow]::Bounds($first.Handle))[0..1] -join ',')
+    $method.SetValue($first.Host, $true); [WidgetWindow]::Move($first.Handle, 100, 120); $method.SetValue($first.Host, $false)
+    $first.Host.SaveHere()
+
+    [WidgetSettings]::Update({ param($s) foreach ($name in $others) { $s.SetOn($name, $true) } })
+    $start = Format-Layout ([WidgetSettings]::Load())
+    $sizer = [WidgetHost+Sizer]::new()
+    foreach ($width in 400, 350, 410, 380) { $sizer.Set($width) }
+    Assert-Equal 'the size slider: back to the first size gives the first places' $start (Format-Layout ([WidgetSettings]::Load()))
+    $sizer.Set(360); Wait-Test 500
+    Assert-Equal 'the size slider changes all widgets' '360 360' (($first, $second | ForEach-Object { ([WidgetWindow]::Bounds($_.Handle))[2] }) -join ' ')
+    $sizer.Set(380); Wait-Test 300
+    Assert-Equal 'the largest size fits the main screen' $true $(
+        $largest = [WidgetSettings]::Load(); $largest.Resize([WidgetHost+Sizer]::Largest(), [WidgetWindow]::MainArea()); Test-Layout $largest ([WidgetWindow]::MainArea()))
 
     [WidgetWindow]::Tell(1); Wait-Test 1500
     Assert-Equal 'hide: both stay hidden' 'False False' "$([WidgetWindow]::IsShown($first.Handle)) $([WidgetWindow]::IsShown($second.Handle))"

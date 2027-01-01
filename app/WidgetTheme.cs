@@ -34,10 +34,12 @@ public static class WidgetTheme
     // Accent colors and status colors for the dark themes and for the light theme.
     private const string OnDark = @"
         Green=B8E896 Blue=9ED4EC Gold=F4D48B Orange=F0B28F Violet=D3B4F5
-        StatusDone=B8E896 StatusBackground=9ED4EC StatusWait=F4D48B StatusFailed=FF8F80";
+        StatusDone=B8E896 StatusBackground=9ED4EC StatusWait=F4D48B StatusFailed=FF8F80
+        BarDone=86C46A BarRest=EBD893";
     private const string OnLight = @"
         Green=356A16 Blue=155F80 Gold=755200 Orange=93400F Violet=6A3A9C
-        StatusDone=356A16 StatusBackground=155F80 StatusWait=755200 StatusFailed=B3261E";
+        StatusDone=356A16 StatusBackground=155F80 StatusWait=755200 StatusFailed=B3261E
+        BarDone=5FA544 BarRest=F0DA86";
 
     public static readonly string[] ThemeChoices = { "Graphite", "Midnight", "Plum", "Light" };
     public static readonly string[] AccentChoices = { "Green", "Blue", "Gold", "Orange", "Violet" };
@@ -85,7 +87,7 @@ public static class WidgetTheme
 
         foreach (KeyValuePair<string, Color> color in colors) target[color.Key] = Solid(color.Value);
         foreach (KeyValuePair<string, Color> color in extra)
-            if (color.Key.StartsWith("Status", StringComparison.Ordinal)) target[color.Key] = Solid(color.Value);
+            if (color.Key.StartsWith("Status", StringComparison.Ordinal) || color.Key.StartsWith("Bar", StringComparison.Ordinal)) target[color.Key] = Solid(color.Value);
 
         LinearGradientBrush back = new LinearGradientBrush(colors["Top"], colors["Detail"], 90);
         back.Opacity = opacity / 100.0;
