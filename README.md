@@ -1,6 +1,8 @@
 # Desktop Widgets
 
-Desktop widgets for Windows with themes and a settings window: Claude and Codex usage, live command feed, project progress, power settings, quick file links, CPU and memory.
+Six small widgets for your Windows desktop. See how much of your Claude and Codex plan is left, watch the commands they run, follow the progress of your projects, open your favorite files, change power settings, and check CPU and memory.
+
+They stay on your desktop behind your apps, open with Windows if you choose, and keep their places when you dock or undock a laptop. Pick a theme and colors in one settings window.
 
 <table>
   <tr>
@@ -21,13 +23,13 @@ The pictures show made-up data.
 
 ## How the widgets behave
 
-- **On the desktop:** Widgets sit behind your apps, stay off the taskbar and out of Alt+Tab, and remain visible when you press Win+D.
-- **Same size:** All widgets share one size. Change it with the size slider in the settings, or unlock them and drag the bottom right corner of any widget. The spaces between them scale too.
-- **Locked in place:** The **Locked** box on any widget locks or unlocks all of them. Unlock to drag a widget by its title. When you let go, it snaps into line with the widgets near it. You can turn snapping off.
-- **One layout:** Positions are measured from the top left corner of the main screen, so docking or changing monitors does not move them. On a smaller main screen they shrink to fit, and they return to their normal size on a larger one.
+- **On the desktop:** Widgets sit behind your apps and stay off the taskbar and out of Alt+Tab. Press Win+D to see them.
+- **Locked in place:** The **Locked** box on any widget locks or unlocks all of them. To move a widget, clear the box, drag the widget by its title, and select the box again. When you let go, the widget snaps into line with the ones near it.
+- **One size:** All widgets share the same size. To change it, use the size slider in the settings, or unlock them and drag the bottom right corner of any widget. The others, and the spaces between them, change to match.
+- **Docking and monitors:** The layout stays on your main screen, whichever other screens are connected. If the main screen is too small, the widgets shrink to fit. They return to their normal size on a larger one.
 - **Right-click menu:** Right-click a widget for its settings, or to turn any widget on or off.
-- **Tray icon:** The icon near the clock hides, shows, locks, opens and closes the widgets, and opens the settings. Windows may put it behind the **^** arrow.
-- **Alerts:** Windows notifications can warn you about high Claude or Codex usage and about long commands that finish or fail. Set the limits in the settings.
+- **Icon near the clock:** Use it to hide, show, lock, open or close the widgets, and to open the settings. Windows may put it behind the **^** arrow.
+- **Alerts:** Windows notifications can warn you about high Claude or Codex usage, and tell you when a long command finishes or fails.
 
 The first layout is made for a 1920 x 1080 main screen. On a larger screen, unlock the widgets and move or resize them once.
 
