@@ -6,7 +6,7 @@ $env:DESKTOP_WIDGETS_FOLDER = $folder
 $app = Join-Path (Split-Path -Parent $PSScriptRoot) 'app'
 Add-Type -AssemblyName PresentationFramework
 . (Join-Path $app 'WidgetLayout.ps1')
-. (Join-Path $app 'Startup.ps1')
+. (Join-Path $app 'Shortcuts.ps1')
 $script:failed = 0
 
 function Assert-Equal {
@@ -95,13 +95,13 @@ try {
     foreach ($entry in @('AI Usage', "$root\app\WidgetLauncher.exe"), @('Quick Files', "$env:SystemRoot\notepad.exe")) {
         $link = $shell.CreateShortcut((Join-Path $start "$($entry[0]).lnk")); $link.TargetPath = $entry[1]; $link.Save()
     }
-    Assert-Equal 'an older startup shortcut is found' 1 @(Get-WidgetStartup $root $start).Count
-    Set-WidgetStartup $root $start $true
+    Assert-Equal 'an older startup shortcut is found' 1 @(Get-WidgetShortcut $root $start).Count
+    Set-WidgetShortcut $root $start '--saved' $true
     $names = (Get-ChildItem $start | Sort-Object Name | ForEach-Object Name) -join ','
     Assert-Equal 'one new shortcut replaces ours; another program keeps its own' 'Desktop Widgets.lnk,Quick Files.lnk' $names
     Assert-Equal 'it opens the saved widgets' '--saved' $shell.CreateShortcut((Join-Path $start 'Desktop Widgets.lnk')).Arguments
-    Set-WidgetStartup $root $start $true
-    Set-WidgetStartup $root $start $false
+    Set-WidgetShortcut $root $start '--saved' $true
+    Set-WidgetShortcut $root $start '--saved' $false
     Assert-Equal 'off removes only our shortcut' 'Quick Files.lnk' ((Get-ChildItem $start | ForEach-Object Name) -join ',')
 }
 finally { if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse } }

@@ -24,14 +24,26 @@ function Invoke-Install {
 try {
     [void][IO.Directory]::CreateDirectory($places.ShortcutFolder); [void][IO.Directory]::CreateDirectory($places.StartupFolder)
     Invoke-Install
-    Assert-Equal 'new installation: five desktop shortcuts' 'AI Usage.lnk,Command Feed.lnk,Power Settings.lnk,Quick Files.lnk,Usage Monitor.lnk' (Get-Names $places.ShortcutFolder)
+    Assert-Equal 'new installation: one desktop icon' 'Desktop Widgets.lnk' (Get-Names $places.ShortcutFolder)
+    $shell = New-Object -ComObject WScript.Shell
+    $icon = $shell.CreateShortcut("$($places.ShortcutFolder)\Desktop Widgets.lnk")
+    Assert-Equal 'it opens the widgets and the settings, and has its own picture' "--open True $($places.Destination)\app\DesktopWidgets.ico,0" "$($icon.Arguments) $(Test-Path $icon.TargetPath) $($icon.IconLocation)"
     Assert-Equal 'nothing starts with Windows without a yes' '' (Get-Names $places.StartupFolder)
     $programs = @("$($places.Destination)\app\WidgetLauncher.exe", "$($places.Destination)\app\WidgetTray.exe", "$($places.CommandFeedFolder)\CommandHook.exe" | Where-Object { Test-Path $_ })
     Assert-Equal 'three programs are built' 3 $programs.Count
 
-    # The version before this one had a startup shortcut for each widget.
-    Copy-Item "$($places.ShortcutFolder)\*.lnk" $places.StartupFolder
+    # Older versions had a shortcut for each widget. Another program can have one with the same name.
+    Remove-Item "$($places.ShortcutFolder)\*.lnk"
+    foreach ($folderName in $places.ShortcutFolder, $places.StartupFolder) {
+        foreach ($name in 'AI Usage', 'Command Feed', 'Power Settings', 'Usage Monitor') {
+            $link = $shell.CreateShortcut("$folderName\$name.lnk"); $link.TargetPath = "$($places.Destination)\app\WidgetLauncher.exe"; $link.Save()
+        }
+    }
+    $link = $shell.CreateShortcut("$($places.ShortcutFolder)\Quick Files.lnk"); $link.TargetPath = "$env:SystemRoot\notepad.exe"; $link.Save()
+    Set-Content "$($places.Destination)\Start AI Usage.cmd" 'old'
     Invoke-Install
+    Assert-Equal 'update: one icon replaces ours, another program keeps its own' 'Desktop Widgets.lnk,Quick Files.lnk' (Get-Names $places.ShortcutFolder)
+    Assert-Equal 'update: the older start file is gone' False (Test-Path "$($places.Destination)\Start AI Usage.cmd")
     Assert-Equal 'update: one startup shortcut replaces the five' 'Desktop Widgets.lnk' (Get-Names $places.StartupFolder)
     Invoke-Install '-StartWithWindows'
     Assert-Equal 'install again: still one' 'Desktop Widgets.lnk' (Get-Names $places.StartupFolder)

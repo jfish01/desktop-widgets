@@ -7,6 +7,7 @@ using System.Windows.Forms;
 // Opens a widget with no PowerShell window, and remembers that it is on.
 // Usage: WidgetLauncher.exe CommandFeed.ps1
 //        WidgetLauncher.exe SettingsWindow.ps1 "AI Usage"   The settings. The widget is optional.
+//        WidgetLauncher.exe --open                          All widgets that are on, and the settings. The desktop icon.
 //        WidgetLauncher.exe --saved                         All widgets that are on. Windows starts this.
 internal static class WidgetLauncher
 {
@@ -16,11 +17,15 @@ internal static class WidgetLauncher
         try
         {
             string directory = AppDomain.CurrentDomain.BaseDirectory;
-            if (arguments.Length == 1 && arguments[0] == "--saved")
+            if (arguments.Length == 1 && (arguments[0] == "--saved" || arguments[0] == "--open"))
             {
+                // Widgets that are open can be hidden.
+                WidgetWindow.Tell(WidgetWindow.Show);
                 WidgetSettings settings = WidgetSettings.Load();
                 foreach (string[] widget in WidgetSettings.Widgets)
-                    if (!settings.Off.Contains(widget[0])) Open(directory, widget[1], null);
+                    if (!settings.Off.Contains(widget[0]) && WidgetWindow.Find(widget[0]) == IntPtr.Zero) Open(directory, widget[1], null);
+                // A window that is open comes to the front, and keeps its page.
+                if (arguments[0] == "--open" && !WidgetWindow.ShowSettings(-1)) Open(directory, "SettingsWindow.ps1", null);
             }
             else if (arguments.Length == 1 || arguments.Length == 2)
             {
@@ -28,7 +33,7 @@ internal static class WidgetLauncher
                 if (widget != null) TurnOn(widget[0]);
                 Open(directory, arguments[0], arguments.Length == 2 ? arguments[1] : null);
             }
-            else throw new ArgumentException("Open a widget from its desktop shortcut.");
+            else throw new ArgumentException("Open the widgets from the Desktop Widgets icon.");
 
             // The tray icon controls the widgets. It closes by itself when one is already open.
             string tray = Path.Combine(directory, "WidgetTray.exe");
@@ -44,7 +49,7 @@ internal static class WidgetLauncher
 
     private static void Open(string directory, string name, string title)
     {
-        if (!Regex.IsMatch(name, @"^\w+\.ps1$")) throw new ArgumentException("Open a widget from its desktop shortcut.");
+        if (!Regex.IsMatch(name, @"^\w+\.ps1$")) throw new ArgumentException("Open the widgets from the Desktop Widgets icon.");
         // Only a known title becomes part of the command line.
         if (title != null && !Array.Exists(WidgetSettings.Widgets, delegate(string[] w) { return w[0] == title; }))
             throw new ArgumentException("There is no widget with this name: " + title);

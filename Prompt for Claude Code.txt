@@ -13,14 +13,14 @@ If it looks safe:
    "Install.cmd -Quiet" from the extracted folder, and add -StartWithWindows if I
    said yes. It copies the widgets to a "Desktop Widgets" folder in my user folder,
    unblocks those files, builds three small programs from the source code, and adds
-   five desktop shortcuts.
+   one desktop icon.
 2. Check that the standalone Claude Code command-line program and Codex CLI are
    installed and signed in. The copy inside the Claude desktop app does not count.
    If one is missing, ask me before you install it. I will do any sign-in myself.
 3. Show me the Command Feed hooks from "Connect Command Feed" in README.md. Ask me
    before you add them to my Claude Code or Codex settings, and keep the hooks that
    I already have. I will approve the Codex hooks myself in Codex.
-4. Open the five widgets from the new shortcuts. Confirm that Quick Files shows six
+4. Open the widgets with the new Desktop Widgets icon. Confirm that Quick Files shows six
    links (empty on a new installation) and that AI Usage, Power Settings and Usage
    Monitor show data. Do not choose Apply in Power Settings, because that changes my
    Windows settings.
