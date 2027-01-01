@@ -35,8 +35,6 @@ The first layout is made for a 1920 x 1080 main screen. On a larger screen, unlo
 
 ## Settings
 
-<img src="docs/settings.png" width="300" alt="Widget settings window">
-
 Right-click a widget and choose its settings, or choose **Settings** from the icon near the clock. Changes show in the widgets within about a second. Drag a corner or an edge to resize the window. It opens at its last size.
 
 - **Widgets** turns each widget on or off and gives it its own accent color. Usage Monitor can update every 2, 5 or 10 seconds. AI Usage can show both sides, only Claude or only Codex. For Command Feed you can pause recording here. For Projects you enter the address of your Build Tracker and choose how often it syncs.
