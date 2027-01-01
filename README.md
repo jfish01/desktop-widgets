@@ -1,6 +1,6 @@
 # Desktop Widgets
 
-Six small widgets for your Windows desktop. See how much of your Claude and Codex plan is left, watch the commands they run, follow the progress of your projects, open your favorite files, change power settings, and check CPU and memory.
+Six small widgets for your Windows desktop. See how much of your Claude and Codex plan is left, watch the commands they run, track the progress of your projects, open your favorite files, change power settings, and check CPU and memory.
 
 They stay on your desktop behind your apps, open with Windows if you choose, and keep their places when you dock or undock a laptop. Pick a theme and colors in one settings window.
 
@@ -15,7 +15,7 @@ They stay on your desktop behind your apps, open with Windows if you choose, and
   </tr>
   <tr>
     <td width="50%" valign="top"><b>Usage Monitor</b><br><img src="docs/usage-monitor.png" width="380" alt="Usage Monitor widget"><br>CPU and memory use, with the top five apps</td>
-    <td width="50%" valign="top"><b>Projects</b><br><img src="docs/projects.png" width="380" alt="Projects widget"><br>How far each build in your Build Tracker is</td>
+    <td width="50%" valign="top"><b>Projects</b><br><img src="docs/projects.png" width="380" alt="Projects widget"><br>Progress of each project, synced from a build tracker</td>
   </tr>
 </table>
 

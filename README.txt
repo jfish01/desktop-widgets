@@ -6,7 +6,7 @@ Six small desktop widgets:
   AI Usage         How much of your Claude and Codex plan you have left
   Command Feed     Shell commands that Claude Code and Codex run
   Power Settings   Screen, sleep and lid settings for your current power plan
-  Projects         How far each build in your Build Tracker is
+  Projects         Progress of each project, synced from a build tracker
   Quick Files      Six links that open a folder, file or web page
   Usage Monitor    CPU and memory use, with the top five apps
 
