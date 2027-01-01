@@ -101,7 +101,7 @@ function Show-Widget {
     $window.FindName('OptionLabel').Text = $label
     $window.FindName('WidgetNote').Text = switch ($title) {
         'Command Feed' { 'Commands are recorded also when this widget is off. Choose Paused to stop that.' }
-        'AI Usage' { 'A hidden side is not checked.' }
+        'AI Usage' { 'The widget does not ask for the usage of a hidden side.' }
         'Quick Files' { 'To change a link, right-click it on the widget.' }
         'Power settings' { 'This only changes how the widget looks. It does not change your power plan.' }
         default { '' }

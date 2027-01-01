@@ -12,7 +12,8 @@
               <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" Padding="14,10,14,0">
                 <TabPanel IsItemsHost="True"/>
               </Border>
-              <ContentPresenter ContentSource="SelectedContent"/>
+              <!-- Screen readers find the contents of a tab by this name. -->
+              <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
             </DockPanel>
           </ControlTemplate>
         </Setter.Value>
@@ -53,7 +54,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Face" Property="Background" Value="{DynamicResource Panel}"/>
+                <Setter TargetName="Face" Property="Background" Value="{DynamicResource Selected}"/>
               </Trigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Hover}"/>
