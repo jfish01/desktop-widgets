@@ -3,26 +3,26 @@
         Title="Power settings" Width="450" Height="273" WindowStyle="None"
         AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
         ShowInTaskbar="False" FontFamily="Segoe UI" FontSize="13"
-        Foreground="#EDF0F2" UseLayoutRounding="True">
+        Foreground="{DynamicResource Text}" UseLayoutRounding="True">
   <Window.Resources>
     <Style x:Key="ActionButton" TargetType="Button">
-      <Setter Property="Background" Value="#2B3135"/>
-      <Setter Property="Foreground" Value="#EDF0F2"/>
+      <Setter Property="Background" Value="{DynamicResource Button}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="Padding" Value="11,0"/>
       <Setter Property="Height" Value="29"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="7"
-                    BorderThickness="1" BorderBrush="#464F54" Padding="{TemplateBinding Padding}">
+                    BorderThickness="1" BorderBrush="{DynamicResource ButtonLine}" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Face" Property="BorderBrush" Value="#7999BF"/>
+                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Hover}"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Face" Property="BorderBrush" Value="#A7CAFF"/>
+                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Focus}"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Face" Property="Opacity" Value="0.42"/>
@@ -33,7 +33,7 @@
       </Setter>
     </Style>
     <Style TargetType="ComboBoxItem">
-      <Setter Property="Foreground" Value="#F3F5FA"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="Padding" Value="9,6"/>
       <Setter Property="Template">
         <Setter.Value>
@@ -43,10 +43,10 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Item" Property="Background" Value="#2C4262"/>
+                <Setter TargetName="Item" Property="Background" Value="{DynamicResource Selected}"/>
               </Trigger>
               <Trigger Property="IsHighlighted" Value="True">
-                <Setter TargetName="Item" Property="Background" Value="#345479"/>
+                <Setter TargetName="Item" Property="Background" Value="{DynamicResource Highlight}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -54,7 +54,7 @@
       </Setter>
     </Style>
     <Style TargetType="ComboBox">
-      <Setter Property="Foreground" Value="#F3F5FA"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="Height" Value="32"/>
       <Setter Property="MaxDropDownHeight" Value="254"/>
       <Setter Property="Margin" Value="5,4,0,4"/>
@@ -66,16 +66,16 @@
                             IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                 <ToggleButton.Template>
                   <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="Field" Background="#22272A" BorderBrush="#434C50" BorderThickness="1" CornerRadius="4">
-                      <Path Data="M 0 0 L 4 4 L 8 0" Stroke="#ABBDC2" StrokeThickness="1.4"
+                    <Border x:Name="Field" Background="{DynamicResource Field}" BorderBrush="{DynamicResource FieldLine}" BorderThickness="1" CornerRadius="4">
+                      <Path Data="M 0 0 L 4 4 L 8 0" Stroke="{DynamicResource Grip}" StrokeThickness="1.4"
                             HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0"/>
                     </Border>
                     <ControlTemplate.Triggers>
                       <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="Field" Property="BorderBrush" Value="#86AADA"/>
+                        <Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource Hover}"/>
                       </Trigger>
                       <Trigger Property="IsChecked" Value="True">
-                        <Setter TargetName="Field" Property="BorderBrush" Value="#86AADA"/>
+                        <Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource Hover}"/>
                       </Trigger>
                     </ControlTemplate.Triggers>
                   </ControlTemplate>
@@ -88,7 +88,7 @@
               <Border x:Name="FocusRing" CornerRadius="4" BorderThickness="1" BorderBrush="Transparent" IsHitTestVisible="False"/>
               <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True"
                      IsOpen="{TemplateBinding IsDropDownOpen}">
-                <Border Background="#22282C" BorderBrush="#54656F" BorderThickness="1" CornerRadius="5"
+                <Border Background="{DynamicResource Field}" BorderBrush="{DynamicResource FieldLine}" BorderThickness="1" CornerRadius="5"
                         Padding="4" Margin="0,3,0,3" MinWidth="{TemplateBinding ActualWidth}"
                         MaxHeight="{TemplateBinding MaxDropDownHeight}">
                   <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -99,7 +99,7 @@
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter TargetName="FocusRing" Property="BorderBrush" Value="#A7CAFF"/>
+                <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource Focus}"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.55"/>
@@ -111,13 +111,7 @@
     </Style>
   </Window.Resources>
 
-  <Border BorderBrush="#657176" BorderThickness="1" CornerRadius="8" Padding="13,9,13,11">
-    <Border.Background>
-      <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#303538" Offset="0"/>
-        <GradientStop Color="#181C1E" Offset="1"/>
-      </LinearGradientBrush>
-    </Border.Background>
+  <Border Background="{DynamicResource Back}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="8" Padding="13,9,13,11">
     <Border.LayoutTransform>
       <ScaleTransform x:Name="WidgetScale" ScaleX="1" ScaleY="1"/>
     </Border.LayoutTransform>
@@ -129,9 +123,9 @@
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
-        <Border Width="24" Height="24" CornerRadius="4" Background="#20272A" BorderBrush="#59666B"
+        <Border Width="24" Height="24" CornerRadius="4" Background="{DynamicResource IconBack}" BorderBrush="{DynamicResource IconLine}"
                 BorderThickness="1" VerticalAlignment="Center" Margin="0,0,8,0">
-          <Path Data="M 8 0 L 0 9 L 5 9 L 4 16 L 12 6 L 7 6 Z" Fill="#BBE884"
+          <Path Data="M 8 0 L 0 9 L 5 9 L 4 16 L 12 6 L 7 6 Z" Fill="{DynamicResource AccentGreen}"
                 HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
         <TextBlock Grid.Column="1" Text="Power settings" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -140,13 +134,13 @@
                 ToolTip="Close widget" AutomationProperties.Name="Close widget"/>
       </Grid>
 
-      <Border Background="#212729" CornerRadius="4" Padding="8,4" Margin="0,7,0,8">
+      <Border Background="{DynamicResource Panel}" CornerRadius="4" Padding="8,4" Margin="0,7,0,8">
         <DockPanel>
           <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,12,0">
-            <Ellipse x:Name="PowerDot" Width="6" Height="6" Fill="#A8B4B7" Margin="0,0,7,0"/>
-            <TextBlock x:Name="PowerSource" Foreground="#EDF0F2"/>
+            <Ellipse x:Name="PowerDot" Width="6" Height="6" Fill="{DynamicResource TextFaint}" Margin="0,0,7,0"/>
+            <TextBlock x:Name="PowerSource" Foreground="{DynamicResource Text}"/>
           </StackPanel>
-          <TextBlock x:Name="PlanName" Foreground="#B9C3C6" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="PlanName" Foreground="{DynamicResource TextMuted}" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
       </Border>
 
@@ -175,16 +169,16 @@
         <ComboBox x:Name="LidDC" Grid.Row="3" Grid.Column="2" AutomationProperties.Name="Close the lid, on battery"/>
       </Grid>
 
-      <Border BorderBrush="#405660" BorderThickness="0,1,0,0" Margin="0,6,0,0" Padding="0,8,0,0">
+      <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Margin="0,6,0,0" Padding="0,8,0,0">
         <Grid>
-          <CheckBox x:Name="LockWidget" Content="Locked" ToolTip="Lock the place and size of all widgets" Foreground="#D6DEDF"
+          <CheckBox x:Name="LockWidget" Content="Locked" ToolTip="Lock the place and size of all widgets" Foreground="{DynamicResource TextSoft}"
                     IsChecked="True" VerticalAlignment="Center" HorizontalAlignment="Left"/>
           <TextBlock x:Name="Feedback" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                      TextAlignment="Right" Margin="76,0,166,0" AutomationProperties.LiveSetting="Polite" Visibility="Collapsed"/>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,10,0">
             <Button x:Name="RefreshButton" Content="Refresh" Style="{StaticResource ActionButton}" Margin="0,0,7,0"/>
             <Button x:Name="ApplyButton" Content="Apply" Style="{StaticResource ActionButton}"
-                    Background="#B8DE9C" Foreground="#1B2C18" FontWeight="SemiBold" MinWidth="66" IsEnabled="False"/>
+                    Background="{DynamicResource AccentFill}" Foreground="{DynamicResource AccentFillText}" FontWeight="SemiBold" MinWidth="66" IsEnabled="False"/>
           </StackPanel>
         </Grid>
       </Border>
@@ -196,11 +190,11 @@
         <ControlTemplate TargetType="Thumb">
           <Grid Background="Transparent">
             <Path x:Name="GripLines" Data="M 5 14 L 14 5 M 10 14 L 14 10"
-                  Stroke="#97ADB1" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                  Stroke="{DynamicResource Grip}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="GripLines" Property="Stroke" Value="#B8D6FF"/>
+              <Setter TargetName="GripLines" Property="Stroke" Value="{DynamicResource Focus}"/>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>

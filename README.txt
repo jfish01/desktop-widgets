@@ -37,8 +37,10 @@ USING THE WIDGETS
 - To move or resize them, clear the Locked box on any widget. Drag a widget by
   its title, or drag the bottom right corner to resize all of them. Then select
   Locked again.
-- The icon near the clock hides, shows, locks, opens and closes the widgets.
-  Windows may put it behind the ^ arrow.
+- Right-click a widget to change its settings or to turn any widget on or off.
+  The settings also have themes and colors. Your choices stay after a restart.
+- The icon near the clock hides, shows, locks, opens and closes the widgets,
+  and opens the settings. Windows may put it behind the ^ arrow.
 - The widgets keep one layout on your main screen. It does not depend on which
   other screens are connected.
 
@@ -72,8 +74,8 @@ GOOD TO KNOW
 - Power Settings changes real Windows settings, but only when you choose Apply.
 - In Quick Files, click an empty tile to add a link. Right-click a tile or choose
   Edit to change it. Your links stay on your computer.
-- To stop the widgets from opening with Windows, press Windows+R, type
-  shell:startup, and delete their shortcuts from that folder.
+- To stop the widgets from opening with Windows, right-click a widget, choose
+  All settings, and turn off Start with Windows on the General tab.
 
 
 IF SOMETHING GOES WRONG

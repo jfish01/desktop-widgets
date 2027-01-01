@@ -3,24 +3,22 @@
         Title="AI Usage" Width="450" Height="273" WindowStyle="None"
         AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
         ShowInTaskbar="False" FontFamily="Segoe UI" FontSize="13"
-        Foreground="#EDF0F2" UseLayoutRounding="True">
+        Foreground="{DynamicResource Text}" UseLayoutRounding="True">
   <Window.Resources>
-    <SolidColorBrush x:Key="ClaudeAccent" Color="#F0B28F"/>
-    <SolidColorBrush x:Key="CodexAccent" Color="#B8E896"/>
     <Style TargetType="Button">
-      <Setter Property="Foreground" Value="#EDF0F2"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Face" Background="#2B3135" BorderBrush="#464F54" BorderThickness="1" CornerRadius="7">
+            <Border x:Name="Face" Background="{DynamicResource Button}" BorderBrush="{DynamicResource ButtonLine}" BorderThickness="1" CornerRadius="7">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Face" Property="BorderBrush" Value="#7999BF"/>
+                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Hover}"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Face" Property="BorderBrush" Value="#A7CAFF"/>
+                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Focus}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -33,7 +31,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ProgressBar">
-            <Border x:Name="PART_Track" Background="#40494D" CornerRadius="2">
+            <Border x:Name="PART_Track" Background="{DynamicResource Track}" CornerRadius="2">
               <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="2"/>
             </Border>
           </ControlTemplate>
@@ -48,18 +46,12 @@
         </DockPanel>
         <ProgressBar Value="{Binding BarValue, Mode=OneWay}" Foreground="{Binding Accent}" Margin="0,4,0,3"
                      AutomationProperties.Name="{Binding Window}"/>
-        <TextBlock Text="{Binding ResetText}" Foreground="#C3CDCF" FontSize="11" TextTrimming="CharacterEllipsis"
+        <TextBlock Text="{Binding ResetText}" Foreground="{DynamicResource TextMuted}" FontSize="11" TextTrimming="CharacterEllipsis"
                    ToolTip="{Binding ResetText}"/>
       </StackPanel>
     </DataTemplate>
   </Window.Resources>
-  <Border BorderBrush="#657176" BorderThickness="1" CornerRadius="8" Padding="13,9,13,11">
-    <Border.Background>
-      <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#303538" Offset="0"/>
-        <GradientStop Color="#181C1E" Offset="1"/>
-      </LinearGradientBrush>
-    </Border.Background>
+  <Border Background="{DynamicResource Back}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="8" Padding="13,9,13,11">
     <Border.LayoutTransform>
       <ScaleTransform x:Name="WidgetScale" ScaleX="1" ScaleY="1"/>
     </Border.LayoutTransform>
@@ -71,9 +63,9 @@
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
-          <Border Width="24" Height="24" CornerRadius="4" Background="#20272A" BorderBrush="#59666B"
+          <Border Width="24" Height="24" CornerRadius="4" Background="{DynamicResource IconBack}" BorderBrush="{DynamicResource IconLine}"
                   BorderThickness="1" Margin="0,0,8,0">
-            <Path Data="M 2 12 L 2 8 M 7 12 L 7 4 M 12 12 L 12 0" Stroke="{StaticResource CodexAccent}"
+            <Path Data="M 2 12 L 2 8 M 7 12 L 7 4 M 12 12 L 12 0" Stroke="{DynamicResource AccentGreen}"
                   StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
@@ -87,24 +79,24 @@
             <ColumnDefinition Width="8"/>
             <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
-          <Border Background="#212729" CornerRadius="5" Padding="9,7">
+          <Border x:Name="ClaudePanel" Background="{DynamicResource Panel}" CornerRadius="5" Padding="9,7">
             <StackPanel>
-              <TextBlock Text="Claude" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource ClaudeAccent}"/>
+              <TextBlock Text="Claude" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AccentOrange}"/>
               <ItemsControl x:Name="ClaudeWindows" ItemTemplate="{StaticResource QuotaRow}"/>
-              <TextBlock x:Name="ClaudeStatus" Foreground="#ADBCC0" FontSize="11" Margin="0,12,0,0"/>
+              <TextBlock x:Name="ClaudeStatus" Foreground="{DynamicResource TextFaint}" FontSize="11" Margin="0,12,0,0"/>
             </StackPanel>
           </Border>
-          <Border Grid.Column="2" Background="#212729" CornerRadius="5" Padding="9,7">
+          <Border x:Name="CodexPanel" Grid.Column="2" Background="{DynamicResource Panel}" CornerRadius="5" Padding="9,7">
             <StackPanel>
-              <TextBlock Text="Codex" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource CodexAccent}"/>
+              <TextBlock Text="Codex" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AccentGreen}"/>
               <ItemsControl x:Name="CodexWindows" ItemTemplate="{StaticResource QuotaRow}"/>
-              <TextBlock x:Name="CodexStatus" Foreground="#ADBCC0" FontSize="11" Margin="0,12,0,0"/>
+              <TextBlock x:Name="CodexStatus" Foreground="{DynamicResource TextFaint}" FontSize="11" Margin="0,12,0,0"/>
             </StackPanel>
           </Border>
         </Grid>
-        <Border BorderBrush="#405660" BorderThickness="0,1,0,0" Margin="0,2,0,0" Padding="0,8,0,0">
+        <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Margin="0,2,0,0" Padding="0,8,0,0">
           <Grid>
-            <CheckBox x:Name="LockWidget" Content="Locked" ToolTip="Lock the place and size of all widgets" Foreground="#D6DEDF" IsChecked="True"
+            <CheckBox x:Name="LockWidget" Content="Locked" ToolTip="Lock the place and size of all widgets" Foreground="{DynamicResource TextSoft}" IsChecked="True"
                       HorizontalAlignment="Left" VerticalAlignment="Center"/>
           </Grid>
         </Border>
@@ -115,12 +107,12 @@
         <Thumb.Template>
           <ControlTemplate TargetType="Thumb">
             <Grid Background="Transparent">
-              <Path x:Name="GripLines" Data="M 5 14 L 14 5 M 10 14 L 14 10" Stroke="#97ADB1"
+              <Path x:Name="GripLines" Data="M 5 14 L 14 5 M 10 14 L 14 10" Stroke="{DynamicResource Grip}"
                     StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="GripLines" Property="Stroke" Value="#B8D6FF"/>
+                <Setter TargetName="GripLines" Property="Stroke" Value="{DynamicResource Focus}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>

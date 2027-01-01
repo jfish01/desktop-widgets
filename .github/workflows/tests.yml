@@ -1,0 +1,32 @@
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [CommandFeed, QuickFiles, Quota, WidgetLayout, WidgetSettings, Install, SettingsWindow]
+    name: ${{ matrix.test }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test in Windows PowerShell
+        shell: powershell
+        env:
+          WIDGET_PICTURES: ${{ github.workspace }}\pictures
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "Screen size not changed: $_" }
+          powershell -NoProfile -STA -ExecutionPolicy Bypass -File tests\Test-${{ matrix.test }}.ps1
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.test == 'SettingsWindow'
+        with:
+          name: pictures
+          path: pictures
+          if-no-files-found: ignore

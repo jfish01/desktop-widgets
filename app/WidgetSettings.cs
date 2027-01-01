@@ -5,7 +5,7 @@ using System.IO;
 using System.Text;
 using System.Threading;
 
-// The one set of settings that all widgets share: one size, one lock and one place for each widget.
+// The one set of settings that all widgets share: one size, one lock, one look and one place for each widget.
 // Places and sizes are real screen pixels, measured from the top left of the main screen.
 // They do not depend on the other screens, so docking and undocking cannot change them.
 public sealed class WidgetSettings
@@ -26,6 +26,24 @@ public sealed class WidgetSettings
 
     public int Width = DefaultWidth;
     public bool Locked = true;
+
+    // The look. WidgetTheme.cs knows the names and uses the first look for a name that it does not know.
+    public const string SameAccent = "", OriginalAccent = "Original";
+    public string Theme = "Graphite", Accent = OriginalAccent;
+    public int Opacity = 100;
+    public const int SmallestOpacity = 40;
+    // Only widgets with their own accent color are in this list.
+    public readonly SortedDictionary<string, string> Accents = new SortedDictionary<string, string>(StringComparer.Ordinal);
+
+    // The widgets that the user turned off. They keep their place.
+    public readonly List<string> Off = new List<string>();
+
+    // Options of one widget.
+    public static readonly int[] UpdateChoices = { 2, 5, 10 };
+    public static readonly string[] QuotaChoices = { "Both", "Claude", "Codex" };
+    public int UpdateSeconds = 2;
+    public string QuotaShow = "Both";
+
     public readonly SortedDictionary<string, int[]> Places = new SortedDictionary<string, int[]>(StringComparer.Ordinal);
 
     public WidgetSettings()
@@ -78,6 +96,26 @@ public sealed class WidgetSettings
                 if (Number(value, out number) && number >= SmallestWidth && number <= 4000) settings.Width = number;
             }
             else if (name == "Locked") settings.Locked = value != "no";
+            else if (name == "Theme") settings.Theme = value;
+            else if (name == "Accent") settings.Accent = value;
+            else if (name.StartsWith("Accent.", StringComparison.Ordinal)) settings.SetAccent(name.Substring(7), value);
+            else if (name == "Opacity")
+            {
+                if (Number(value, out number) && number >= SmallestOpacity && number <= 100) settings.Opacity = number;
+            }
+            else if (name == "Off")
+            {
+                foreach (string[] widget in Widgets)
+                    if (Array.IndexOf(value.Split('|'), widget[0]) >= 0) settings.SetOn(widget[0], false);
+            }
+            else if (name == "UpdateSeconds")
+            {
+                if (Number(value, out number) && Array.IndexOf(UpdateChoices, number) >= 0) settings.UpdateSeconds = number;
+            }
+            else if (name == "QuotaShow")
+            {
+                if (Array.IndexOf(QuotaChoices, value) >= 0) settings.QuotaShow = value;
+            }
             else
             {
                 string[] parts = value.Split(',');
@@ -86,6 +124,52 @@ public sealed class WidgetSettings
             }
         }
         return settings;
+    }
+
+    // The contents of the settings file. Equal text means equal settings.
+    public string ToText()
+    {
+        StringBuilder text = new StringBuilder();
+        text.AppendLine("Width=" + Width.ToString(CultureInfo.InvariantCulture));
+        text.AppendLine("Locked=" + (Locked ? "yes" : "no"));
+        text.AppendLine("Theme=" + Theme);
+        text.AppendLine("Accent=" + Accent);
+        text.AppendLine("Opacity=" + Opacity.ToString(CultureInfo.InvariantCulture));
+        text.AppendLine("Off=" + string.Join("|", Off.ToArray()));
+        text.AppendLine("UpdateSeconds=" + UpdateSeconds.ToString(CultureInfo.InvariantCulture));
+        text.AppendLine("QuotaShow=" + QuotaShow);
+        foreach (KeyValuePair<string, string> accent in Accents) text.AppendLine("Accent." + accent.Key + "=" + accent.Value);
+        foreach (KeyValuePair<string, int[]> place in Places)
+            text.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0}={1},{2}", place.Key, place.Value[0], place.Value[1]));
+        return text.ToString();
+    }
+
+    public void SetOn(string title, bool on)
+    {
+        Off.Remove(title);
+        if (!on) Off.Add(title);
+    }
+
+    public void SetAccent(string title, string accent)
+    {
+        if (string.IsNullOrEmpty(accent)) Accents.Remove(title);
+        else Accents[title] = accent;
+    }
+
+    // The accent of one widget: its own, or the one for all widgets.
+    public string AccentOf(string title)
+    {
+        string own;
+        return title != null && Accents.TryGetValue(title, out own) ? own : Accent;
+    }
+
+    public void ResetLook()
+    {
+        WidgetSettings first = new WidgetSettings();
+        Theme = first.Theme;
+        Accent = first.Accent;
+        Opacity = first.Opacity;
+        Accents.Clear();
     }
 
     private static bool Number(string text, out int value)
@@ -107,14 +191,9 @@ public sealed class WidgetSettings
             {
                 WidgetSettings settings = Load();
                 change(settings);
-                StringBuilder text = new StringBuilder();
-                text.AppendLine("Width=" + settings.Width.ToString(CultureInfo.InvariantCulture));
-                text.AppendLine("Locked=" + (settings.Locked ? "yes" : "no"));
-                foreach (KeyValuePair<string, int[]> place in settings.Places)
-                    text.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0}={1},{2}", place.Key, place.Value[0], place.Value[1]));
                 Directory.CreateDirectory(Folder);
                 temporary = Path.Combine(Folder, Guid.NewGuid() + ".tmp");
-                File.WriteAllText(temporary, text.ToString());
+                File.WriteAllText(temporary, settings.ToText());
                 if (File.Exists(FilePath)) File.Replace(temporary, FilePath, null);
                 else File.Move(temporary, FilePath);
             }

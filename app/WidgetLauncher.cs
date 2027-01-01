@@ -4,7 +4,10 @@ using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
-// Opens a widget with no PowerShell window. Usage: WidgetLauncher.exe CommandFeed.ps1
+// Opens a widget with no PowerShell window, and remembers that it is on.
+// Usage: WidgetLauncher.exe CommandFeed.ps1
+//        WidgetLauncher.exe SettingsWindow.ps1 "AI Usage"   The settings. The widget is optional.
+//        WidgetLauncher.exe --saved                         All widgets that are on. Windows starts this.
 internal static class WidgetLauncher
 {
     [STAThread]
@@ -12,21 +15,20 @@ internal static class WidgetLauncher
     {
         try
         {
-            string name = arguments.Length == 1 ? arguments[0] : "";
-            if (!Regex.IsMatch(name, @"^\w+\.ps1$")) throw new ArgumentException("Open a widget from its desktop shortcut.");
             string directory = AppDomain.CurrentDomain.BaseDirectory;
-            string script = Path.Combine(directory, name);
-            if (!File.Exists(script)) throw new FileNotFoundException("The widget script is missing: " + name);
-
-            var start = new ProcessStartInfo
+            if (arguments.Length == 1 && arguments[0] == "--saved")
             {
-                FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
-                WorkingDirectory = directory,
-                Arguments = "-NoProfile -STA -ExecutionPolicy RemoteSigned -File \"" + script + "\"",
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-            using (Process process = Process.Start(start)) { }
+                WidgetSettings settings = WidgetSettings.Load();
+                foreach (string[] widget in WidgetSettings.Widgets)
+                    if (!settings.Off.Contains(widget[0])) Open(directory, widget[1], null);
+            }
+            else if (arguments.Length == 1 || arguments.Length == 2)
+            {
+                string[] widget = Array.Find(WidgetSettings.Widgets, delegate(string[] w) { return w[1] == arguments[0]; });
+                if (widget != null) TurnOn(widget[0]);
+                Open(directory, arguments[0], arguments.Length == 2 ? arguments[1] : null);
+            }
+            else throw new ArgumentException("Open a widget from its desktop shortcut.");
 
             // The tray icon controls the widgets. It closes by itself when one is already open.
             string tray = Path.Combine(directory, "WidgetTray.exe");
@@ -38,5 +40,36 @@ internal static class WidgetLauncher
             MessageBox.Show(error.Message, "Could not open the widget", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
+    }
+
+    private static void Open(string directory, string name, string title)
+    {
+        if (!Regex.IsMatch(name, @"^\w+\.ps1$")) throw new ArgumentException("Open a widget from its desktop shortcut.");
+        // Only a known title becomes part of the command line.
+        if (title != null && !Array.Exists(WidgetSettings.Widgets, delegate(string[] w) { return w[0] == title; }))
+            throw new ArgumentException("There is no widget with this name: " + title);
+        string script = Path.Combine(directory, name);
+        if (!File.Exists(script)) throw new FileNotFoundException("The widget script is missing: " + name);
+
+        var start = new ProcessStartInfo
+        {
+            FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+            WorkingDirectory = directory,
+            Arguments = "-NoProfile -STA -ExecutionPolicy RemoteSigned -File \"" + script + "\"" + (title == null ? "" : " \"" + title + "\""),
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        using (Process process = Process.Start(start)) { }
+    }
+
+    private static void TurnOn(string title)
+    {
+        try
+        {
+            if (WidgetSettings.Load().Off.Contains(title))
+                WidgetSettings.Update(delegate(WidgetSettings s) { s.SetOn(title, true); });
+        }
+        // The widget must open even when this choice cannot be saved.
+        catch (Exception error) { Trace.WriteLine("Widget: " + error.Message); }
     }
 }

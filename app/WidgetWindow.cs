@@ -40,6 +40,9 @@ public static class WidgetWindow
     private static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetCursorPos(out Point point);
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromPoint(Point point, uint flags);
@@ -129,6 +132,29 @@ public static class WidgetWindow
         const int extended = -20, toolWindow = 0x80, appWindow = 0x40000;
         SetStyle(window, extended, (GetStyle(window, extended) | toolWindow) & ~appWindow);
         SetProp(window, WidgetSettings.Channel, new IntPtr(1));
+    }
+
+    // The settings window is not a widget, so it has its own mark.
+    private static string SettingsMark { get { return WidgetSettings.Channel + ":settings-window"; } }
+
+    public static void MarkSettings(IntPtr window) { SetProp(window, SettingsMark, new IntPtr(1)); }
+
+    // Brings the settings window to the front and shows one widget in it. False when the window is not open.
+    public static bool ShowSettings(int widget)
+    {
+        IntPtr found = IntPtr.Zero;
+        string mark = SettingsMark;
+        EnumWindows(delegate(IntPtr window, IntPtr data)
+        {
+            if (GetProp(window, mark) == IntPtr.Zero) return true;
+            found = window;
+            return false;
+        }, IntPtr.Zero);
+        if (found == IntPtr.Zero) return false;
+        PostMessage(found, Message, new IntPtr(widget), IntPtr.Zero);
+        if (IsIconic(found)) ShowWindow(found, 9);
+        SetForegroundWindow(found);
+        return true;
     }
 
     public static string Title(IntPtr window)

@@ -25,9 +25,22 @@ The pictures show made-up data.
 - All widgets have the same size. If you resize one, all of them change, and so do the spaces between them.
 - There is one layout, on the main screen. It is measured from the top left corner of that screen, so it does not depend on which other screens are connected. If the main screen is too small for the layout, the widgets shrink to fit and return to their normal size on a larger screen.
 - The **Locked** box on any widget locks or unlocks all of them. Clear it to drag a widget by its title or resize from the bottom right corner, then select it again.
-- An icon near the clock hides, shows, locks, opens and closes the widgets. Windows may put it behind the **^** arrow.
+- Right-click a widget for its settings, or to turn any widget on or off.
+- An icon near the clock hides, shows, locks, opens and closes the widgets, and opens the settings. Windows may put it behind the **^** arrow.
 
 The first layout is made for a 1920 x 1080 main screen. On a larger screen, unlock the widgets and move or resize them once.
+
+## Settings
+
+<img src="docs/settings.png" width="560" alt="Widget settings window">
+
+Right-click a widget and choose its settings, or choose **Settings** from the icon near the clock. Changes show in the widgets within about a second.
+
+- **Widgets** turns each widget on or off and gives it its own accent color. Usage Monitor can update every 2, 5 or 10 seconds. AI Usage can show both sides, only Claude or only Codex. For Command Feed you can pause recording here.
+- **Look** has four themes (Graphite, Midnight, Plum and Light), one accent color for all widgets, and the opacity of the background. **Back to the original look** undoes all of it.
+- **General** locks the widgets and sets whether they start with Windows.
+
+A widget that you turn off stays off after a restart, and the others keep their places. The X button also turns a widget off. Its desktop shortcut turns it on again. **Close all** in the tray menu only closes the widgets, so they open again with Windows.
 
 ## Install
 
@@ -38,7 +51,7 @@ The first layout is made for a 1920 x 1080 main screen. On a larger screen, unlo
 
 The installer copies the widgets to `%USERPROFILE%\Desktop Widgets`, removes the Windows download block from those copies, and adds five desktop shortcuts. It also builds three small programs on your computer from the source code in `app/`: the launcher, the tray icon and the Command Feed hook. It runs its own script with `-ExecutionPolicy Bypass`, which applies to that one run and does not change your computer's script policy.
 
-To update from an older version, choose **Close all** in the tray menu, or close each widget, and then install again. Your Quick Files links stay. Positions saved by a version without the tray icon are not used.
+To update from an older version, choose **Close all** in the tray menu, or close each widget, and then install again. Your Quick Files links, positions and sizes stay. If each widget had its own startup shortcut, the installer replaces them with one that opens the widgets you have on. Positions saved by a version without the tray icon are not used.
 
 To install without questions, run `Install.cmd -Quiet`, and add `-StartWithWindows` if you want that.
 
@@ -126,13 +139,17 @@ It changes the active power plan only when you choose **Apply**.
 | Path | Contents |
 |---|---|
 | `app/*.ps1`, `app/*.xaml` | The widgets and their layouts |
-| `app/WidgetSettings.cs` | Size, lock and places that all widgets share, stored in `%USERPROFILE%\.desktop-widgets\settings.txt` |
+| `app/WidgetSettings.cs` | Size, lock, look, places and on/off choices that all widgets share, stored in `%USERPROFILE%\.desktop-widgets\settings.txt` |
 | `app/WidgetHost.cs`, `app/WidgetWindow.cs` | Desktop behaviour, dragging and resizing |
+| `app/SettingsWindow.ps1`, `app/SettingsWindow.xaml`, `app/SettingsHost.cs` | The settings window |
+| `app/WidgetTheme.cs` | Themes and accent colors. The layouts use their names, never a fixed color |
+| `app/WidgetMenu.cs`, `app/WidgetControl.cs` | Right-click menu, and turning widgets on and off |
+| `app/Startup.ps1` | The shortcut that starts the widgets with Windows |
 | `app/WidgetTray.cs`, `app/WidgetLauncher.cs` | Tray icon and launcher |
 | `app/CommandHook.cs`, `app/CommandLog.cs` | Command Feed hook and log reader |
 | `tests/` | Automatic tests |
 
-After a change to the launcher or tray code, run `app\Build-Launcher.ps1`. After a change to the hook, run `app\Setup-CommandFeed.ps1`, which builds all three programs.
+After a change to the launcher, tray, settings or control code (`WidgetLauncher.cs`, `WidgetTray.cs`, `WidgetSettings.cs`, `WidgetWindow.cs`, `WidgetControl.cs`), run `app\Build-Launcher.ps1`. After a change to the hook, run `app\Setup-CommandFeed.ps1`, which builds all three programs.
 
 Run the tests:
 
@@ -141,9 +158,13 @@ powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests\Test-Quota.ps1
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests\Test-QuickFiles.ps1
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests\Test-CommandFeed.ps1
 powershell -NoProfile -STA -ExecutionPolicy RemoteSigned -File tests\Test-WidgetLayout.ps1
+powershell -NoProfile -STA -ExecutionPolicy RemoteSigned -File tests\Test-WidgetSettings.ps1
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests\Test-Install.ps1
 ```
 
 `Test-WidgetLayout.ps1` shows two small windows for a few seconds. It uses its own settings, so open widgets do not change.
+
+GitHub runs these tests on Windows for each pull request. It also runs `Test-SettingsWindow.ps1`, which opens the real widgets and uses the mouse. On your own computer that test is skipped unless you set the variable `CI`.
 
 ## About
 

@@ -50,13 +50,13 @@ try {
     $cpuEmpty = $window.FindName('CpuEmpty')
     $statusLabel = $window.FindName('Status')
     $sampler = [SystemUsage]::new()
-    $window.FindName('CloseButton').Add_Click({ $window.Close() })
     Initialize-WidgetLayout
 
     $timer = [Windows.Threading.DispatcherTimer]::new()
     $timer.Interval = [TimeSpan]::FromSeconds(2)
     $timer.Add_Tick({ Update-Usage })
     $window.Add_Closed({ $timer.Stop() })
+    $widgetHost.add_Changed({ $timer.Interval = [TimeSpan]::FromSeconds($widgetHost.Settings.UpdateSeconds) })
     Update-Usage
     $timer.Start()
     [void]$window.ShowDialog()

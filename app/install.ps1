@@ -18,6 +18,9 @@ $widgets = @(
     @{ Name = 'Usage Monitor'; Script = 'UsageMonitor.ps1'; Icon = 'Taskmgr.exe,0' }
 )
 
+# The source is complete even when the copy is not there yet.
+. (Join-Path $PSScriptRoot 'Startup.ps1')
+
 function Add-WidgetShortcut {
     param([string]$Folder, $Widget)
 
@@ -57,13 +60,18 @@ try {
     & (Join-Path $Destination 'app\Setup-CommandFeed.ps1') -DataFolder $CommandFeedFolder
     "Installed in: $Destination"
 
+    # An earlier choice stays. The older startup shortcuts become one that opens only the widgets that are on.
+    if (@(Get-WidgetStartup $Destination $StartupFolder).Count) { $StartWithWindows = $true }
     if (!$Quiet -and !$StartWithWindows) {
         $StartWithWindows = (Read-Host 'Open the widgets when Windows starts? (y/n)') -match '^\s*y'
     }
     $shell = New-Object -ComObject WScript.Shell
     foreach ($widget in $widgets) {
         Add-WidgetShortcut $ShortcutFolder $widget
-        if ($StartWithWindows) { Add-WidgetShortcut $StartupFolder $widget }
+    }
+    if ($StartWithWindows) {
+        Set-WidgetStartup $Destination $StartupFolder $true
+        'The widgets open when Windows starts. You can change this in the widget settings.'
     }
 
     ''
@@ -75,7 +83,7 @@ try {
     '  Codex CLI:   ' + $(if ($codex) { 'found' } else { 'NOT FOUND. See README.txt.' })
     ''
     'Command Feed stays empty until you add its hooks. See "Connect Command Feed" in README.md.'
-    'Done. Open the widgets from your desktop.'
+    'Done. Open the widgets from your desktop. Right-click a widget for its settings.'
 }
 catch {
     "Installation failed: $($_.Exception.GetBaseException().Message)"

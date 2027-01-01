@@ -107,6 +107,8 @@ try {
         $link = $_.OriginalSource.DataContext
         if ($link -is [QuickLink]) { $_.Handled = $true; Show-Editor $link.Number }
     })
+    # A right-click on a link opens the editor, so the widget menu stays closed there.
+    $tiles.Add_ContextMenuOpening({ if ($_.OriginalSource.DataContext -is [QuickLink]) { $_.Handled = $true } })
     $editRows.AddHandler($clickEvent, [Windows.RoutedEventHandler]{
         param($source, $e)
         $button = $e.OriginalSource
@@ -121,7 +123,6 @@ try {
         if ($_.Key -eq 'Escape') { $_.Handled = $true; Set-Status ''; Show-Links }
         elseif ($_.Key -eq 'Return' -and $_.OriginalSource -is [Windows.Controls.TextBox]) { $_.Handled = $true; Save-Editor }
     })
-    $window.FindName('CloseButton').Add_Click({ $window.Close() })
     Initialize-WidgetLayout
 
     $script:linksUnreadable = $false

@@ -1,7 +1,5 @@
 using System;
-using System.Diagnostics;
 using System.Drawing;
-using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -53,27 +51,24 @@ internal static class WidgetTray
         {
             if (shown) WidgetWindow.Tell(WidgetWindow.Hide);
             else if (WidgetWindow.All().Count > 0) WidgetWindow.Tell(WidgetWindow.Show);
-            else OpenAll();
+            else WidgetControl.OpenSaved();
         });
         bool locked = WidgetSettings.Load().Locked;
-        Add(menu, "Lock place and size", locked, delegate
-        {
-            WidgetSettings.Update(delegate(WidgetSettings s) { s.Locked = !locked; });
-            WidgetWindow.Tell(WidgetWindow.Refresh);
-        });
+        Add(menu, "Lock place and size", locked, delegate { WidgetControl.SetLocked(!locked); });
+        Add(menu, "Settings", false, delegate { WidgetControl.OpenSettings(null); });
         menu.Items.Add(new ToolStripSeparator());
         foreach (string[] entry in WidgetSettings.Widgets)
         {
-            string[] widget = entry;
-            IntPtr window = WidgetWindow.Find(widget[0]);
-            Add(menu, widget[0], window != IntPtr.Zero, delegate
-            {
-                if (window != IntPtr.Zero) WidgetWindow.Close(window);
-                else Open(widget[1]);
-            });
+            string title = entry[0];
+            Add(menu, title, WidgetControl.IsOpen(title), delegate { WidgetControl.Toggle(title); });
         }
         menu.Items.Add(new ToolStripSeparator());
-        Add(menu, "Open all", false, OpenAll);
+        Add(menu, "Open all", false, delegate
+        {
+            WidgetWindow.Tell(WidgetWindow.Show);
+            WidgetControl.OpenAll();
+        });
+        // This does not turn the widgets off: they open again with Windows.
         Add(menu, "Close all", false, delegate
         {
             foreach (IntPtr window in WidgetWindow.All()) WidgetWindow.Close(window);
@@ -91,18 +86,6 @@ internal static class WidgetTray
             catch (Exception error) { MessageBox.Show(error.Message, "Desktop widgets", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         };
         menu.Items.Add(item);
-    }
-
-    private static void OpenAll()
-    {
-        WidgetWindow.Tell(WidgetWindow.Show);
-        foreach (string[] widget in WidgetSettings.Widgets)
-            if (WidgetWindow.Find(widget[0]) == IntPtr.Zero) Open(widget[1]);
-    }
-
-    private static void Open(string script)
-    {
-        using (Process.Start(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "WidgetLauncher.exe"), script)) { }
     }
 
     // Four small tiles.
