@@ -145,7 +145,7 @@ function Show-Settings {
         $script:loading = $true
         $opacitySlider.Value = $settings.Opacity
         $script:loading = $false
-        $opacityLabel.Text = "Opacity: $($settings.Opacity)%"
+        $opacityLabel.Text = "Background opacity: $($settings.Opacity)%"
     }
     $lockSwitch.IsChecked = $settings.Locked
 }
@@ -215,7 +215,7 @@ try {
     })
     $opacitySlider.Add_ValueChanged({
         if ($script:loading) { return }
-        $opacityLabel.Text = "Opacity: $([int]$opacitySlider.Value)%"
+        $opacityLabel.Text = "Background opacity: $([int]$opacitySlider.Value)%"
         $opacityTimer.Stop()
         $opacityTimer.Start()
     })

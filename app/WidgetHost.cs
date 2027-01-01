@@ -153,13 +153,12 @@ public sealed class WidgetHost
 
     private void ShowLook()
     {
-        string now = settings.Theme + "|" + settings.AccentOf(window.Title);
+        string now = settings.Theme + "|" + settings.AccentOf(window.Title) + "|" + settings.Opacity;
         if (now != look)
         {
-            WidgetTheme.Apply(window.Resources, settings.Theme, settings.AccentOf(window.Title));
+            WidgetTheme.Apply(window.Resources, settings.Theme, settings.AccentOf(window.Title), settings.Opacity);
             look = now;
         }
-        if (window.Opacity != settings.Opacity / 100.0) window.Opacity = settings.Opacity / 100.0;
     }
 
     private void ShowChange()

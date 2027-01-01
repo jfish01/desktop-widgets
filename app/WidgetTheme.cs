@@ -74,7 +74,10 @@ public static class WidgetTheme
     }
 
     // Puts all colors of a theme in a window. An unknown theme or accent gives the first look.
-    public static void Apply(ResourceDictionary target, string theme, string accent)
+    public static void Apply(ResourceDictionary target, string theme, string accent) { Apply(target, theme, accent, 100); }
+
+    // The opacity is for the background only, so the text stays easy to read.
+    public static void Apply(ResourceDictionary target, string theme, string accent, int opacity)
     {
         if (!Themes.ContainsKey(theme)) theme = ThemeChoices[0];
         bool dark = IsDark(theme);
@@ -85,8 +88,13 @@ public static class WidgetTheme
             if (color.Key.StartsWith("Status", StringComparison.Ordinal)) target[color.Key] = Solid(color.Value);
 
         LinearGradientBrush back = new LinearGradientBrush(colors["Top"], colors["Detail"], 90);
+        back.Opacity = opacity / 100.0;
         back.Freeze();
         target["Back"] = back;
+        SolidColorBrush panel = new SolidColorBrush(colors["Panel"]);
+        panel.Opacity = opacity / 100.0;
+        panel.Freeze();
+        target["Panel"] = panel;
 
         bool own = Array.IndexOf(AccentChoices, accent) >= 0;
         target["AccentGreen"] = Solid(extra[own ? accent : "Green"]);

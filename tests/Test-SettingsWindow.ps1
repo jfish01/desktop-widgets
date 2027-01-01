@@ -150,10 +150,11 @@ try {
         Save-Picture "5-$theme"
     }
     Invoke-Click $settings 'Violet' $type::RadioButton
-    $slider = (Get-Named $settings 'Opacity' $type::Slider).Current.BoundingRectangle
+    $slider = (Get-Named $settings 'Background opacity' $type::Slider).Current.BoundingRectangle
     Invoke-Mouse ($slider.X + 5) ($slider.Y + $slider.Height / 2)
     Start-Sleep 1
     Assert-Equal 'accent for all, and opacity' 'Violet 40' "$((Get-Saved).Accent) $((Get-Saved).Opacity)"
+    Start-Sleep 1
     Save-Picture '6-light-violet'
     Invoke-Click $settings 'Back to the original look' $type::Button
     Assert-Equal 'back to the original look' 'Graphite Original 100 0' "$((Get-Saved).Theme) $((Get-Saved).Accent) $((Get-Saved).Opacity) $((Get-Saved).Accents.Count)"
