@@ -17,7 +17,7 @@ function Build-Program {
     "Built: $Target"
 }
 
-$launcher = 'WidgetLauncher.cs', 'WidgetSettings.cs' | ForEach-Object { Join-Path $PSScriptRoot $_ }
+$launcher = 'WidgetLauncher.cs', 'WidgetSettings.cs', 'WidgetWindow.cs' | ForEach-Object { Join-Path $PSScriptRoot $_ }
 $tray = 'WidgetTray.cs', 'WidgetControl.cs', 'WidgetSettings.cs', 'WidgetWindow.cs' | ForEach-Object { Join-Path $PSScriptRoot $_ }
-Build-Program $launcher (Join-Path $PSScriptRoot 'WidgetLauncher.exe') @('System.Windows.Forms')
+Build-Program $launcher (Join-Path $PSScriptRoot 'WidgetLauncher.exe') @('System.Windows.Forms', 'System.Core')
 Build-Program $tray (Join-Path $PSScriptRoot 'WidgetTray.exe') @('System.Windows.Forms', 'System.Drawing', 'System.Core')

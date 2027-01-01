@@ -18,11 +18,12 @@ Only install this if you know and trust the person who sent it to you.
   2. Open the extracted folder and double-click Install.cmd. Windows may warn
      you that the publisher is unknown, because the file is not signed.
   3. Choose whether the widgets open when Windows starts.
-  4. Open the widgets from the new shortcuts on your desktop.
+  4. Double-click the new Desktop Widgets icon on your desktop. It opens the
+     widgets and the settings, where you turn each widget on or off.
 
 The installer copies the widgets to a "Desktop Widgets" folder in your user
 folder, removes the Windows download block from those copies, builds three small
-programs from the source code, and adds five desktop shortcuts. It does not need
+programs from the source code, and adds one desktop icon. It does not need
 administrator rights. You can delete the ZIP and the extracted folder afterwards.
 
 If you have an older version, close its widgets before you install.
@@ -81,8 +82,8 @@ GOOD TO KNOW
 IF SOMETHING GOES WRONG
 -----------------------
 "Windows has blocked these files"
-    You opened a Start file before installing. Double-click Install.cmd, then
-    use the desktop shortcuts.
+    You opened the Start file before installing. Double-click Install.cmd, then
+    use the Desktop Widgets icon.
 
 AI Usage says "Usage unavailable" or "Stale"
     Point at that text to see the reason. Then open a terminal, run "claude"
@@ -96,7 +97,7 @@ TO REMOVE
 ---------
 1. If you connected Command Feed, remove its hooks from Claude Code and Codex.
 2. Choose Close all in the menu of the icon near the clock.
-3. Delete the widget shortcuts from your desktop and from the shell:startup
+3. Delete the Desktop Widgets icon from your desktop and from the shell:startup
    folder.
 4. Delete these folders in your user folder:
      Desktop Widgets, .desktop-widgets, .command-feed

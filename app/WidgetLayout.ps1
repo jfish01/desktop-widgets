@@ -6,7 +6,8 @@ Add-Type -Path @('WidgetSettings.cs', 'WidgetWindow.cs', 'WidgetControl.cs', 'Wi
 
 # Call this before the window opens.
 function Initialize-WidgetLayout {
-    if ([WidgetWindow]::Find($window.Title) -ne [IntPtr]::Zero) {
+    $title = $window.Title
+    if (![WidgetControl]::Claim($title, { [WidgetControl]::IsOpen($title) })) {
         # It is already open, but it can be hidden.
         [WidgetWindow]::Tell([WidgetWindow]::Show)
         exit 0

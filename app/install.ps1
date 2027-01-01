@@ -10,36 +10,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-$widgets = @(
-    @{ Name = 'AI Usage'; Script = 'QuotaWidget.ps1'; Icon = 'perfmon.exe,0' }
-    @{ Name = 'Command Feed'; Script = 'CommandFeed.ps1'; Icon = 'cmd.exe,0' }
-    @{ Name = 'Power Settings'; Script = 'PowerWidget.ps1'; Icon = 'powercpl.dll,0' }
-    @{ Name = 'Quick Files'; Script = 'QuickFiles.ps1'; Icon = 'shell32.dll,3' }
-    @{ Name = 'Usage Monitor'; Script = 'UsageMonitor.ps1'; Icon = 'Taskmgr.exe,0' }
-)
-
 # The source is complete even when the copy is not there yet.
-. (Join-Path $PSScriptRoot 'Startup.ps1')
-
-function Add-WidgetShortcut {
-    param([string]$Folder, $Widget)
-
-    $path = Join-Path $Folder ($Widget.Name + '.lnk')
-    $shortcut = $shell.CreateShortcut($path)
-    # Replace only shortcuts to this installation, which includes those of an older version.
-    if ((Test-Path -LiteralPath $path) -and
-        !$shortcut.TargetPath.StartsWith($Destination + '\', [StringComparison]::OrdinalIgnoreCase)) {
-        "Shortcut skipped, another one has the same name: $path"
-        return
-    }
-    $shortcut.TargetPath = Join-Path $Destination 'app\WidgetLauncher.exe'
-    $shortcut.Arguments = $Widget.Script
-    $shortcut.WorkingDirectory = $Destination
-    $shortcut.IconLocation = Join-Path ([Environment]::SystemDirectory) $Widget.Icon
-    $shortcut.WindowStyle = 1
-    $shortcut.Save()
-    "Shortcut added: $path"
-}
+. (Join-Path $PSScriptRoot 'Shortcuts.ps1')
 
 $exitCode = 0
 try {
@@ -57,20 +29,24 @@ try {
         }
         Unblock-File -LiteralPath $target
     }
+    # Start files of older versions.
+    foreach ($name in 'Start AI Usage.cmd', 'Start Command Feed.cmd', 'Start Power Settings.cmd', 'Start Quick Files.cmd', 'Start Usage Monitor.cmd', 'app\run.cmd', 'app\Startup.ps1') {
+        $old = Join-Path $Destination $name
+        if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old }
+    }
     & (Join-Path $Destination 'app\Setup-CommandFeed.ps1') -DataFolder $CommandFeedFolder
     "Installed in: $Destination"
 
     # An earlier choice stays. The older startup shortcuts become one that opens only the widgets that are on.
-    if (@(Get-WidgetStartup $Destination $StartupFolder).Count) { $StartWithWindows = $true }
+    if (@(Get-WidgetShortcut $Destination $StartupFolder).Count) { $StartWithWindows = $true }
     if (!$Quiet -and !$StartWithWindows) {
         $StartWithWindows = (Read-Host 'Open the widgets when Windows starts? (y/n)') -match '^\s*y'
     }
-    $shell = New-Object -ComObject WScript.Shell
-    foreach ($widget in $widgets) {
-        Add-WidgetShortcut $ShortcutFolder $widget
-    }
+    # One icon replaces the older five. Another program can have a shortcut with this name.
+    try { Set-WidgetShortcut $Destination $ShortcutFolder '--open'; "Desktop icon added: Desktop Widgets" }
+    catch { "Desktop icon skipped. $($_.Exception.GetBaseException().Message)" }
     if ($StartWithWindows) {
-        Set-WidgetStartup $Destination $StartupFolder $true
+        Set-WidgetShortcut $Destination $StartupFolder '--saved'
         'The widgets open when Windows starts. You can change this in the widget settings.'
     }
 
@@ -83,7 +59,7 @@ try {
     '  Codex CLI:   ' + $(if ($codex) { 'found' } else { 'NOT FOUND. See README.txt.' })
     ''
     'Command Feed stays empty until you add its hooks. See "Connect Command Feed" in README.md.'
-    'Done. Open the widgets from your desktop. Right-click a widget for its settings.'
+    'Done. Open the widgets with the Desktop Widgets icon on your desktop. Right-click a widget for its settings.'
 }
 catch {
     "Installation failed: $($_.Exception.GetBaseException().Message)"

@@ -94,7 +94,7 @@ try {
     Start-Process $launcher '--saved'
     Assert-Equal 'start with Windows: only the widgets that are on' $true (Wait-Until { (Get-Open) -eq 'Usage Monitor,Command Feed,AI Usage,Quick Files' })
     Start-Process $launcher 'PowerWidget.ps1'
-    Assert-Equal 'a desktop shortcut turns its widget on' "True " "$(Wait-Until { (Get-Open) -eq $all }) $((Get-Saved).Off -join ',')"
+    Assert-Equal 'the launcher turns one widget on' "True " "$(Wait-Until { (Get-Open) -eq $all }) $((Get-Saved).Off -join ',')"
     Start-Sleep 4
     Save-Picture '1-graphite'
     $places = [WidgetWindow]::All() | ForEach-Object { "$([WidgetWindow]::Title($_)) $([WidgetWindow]::Bounds($_) -join ',')" } | Sort-Object
@@ -189,6 +189,32 @@ try {
     Invoke-Click $quickWindow 'Close widget' $type::Button
     Assert-Equal 'the X button turns the widget off' 'True Quick Files' "$(Wait-Until { ![WidgetControl]::IsOpen('Quick Files') } 10) $((Get-Saved).Off -join ',')"
     Save-Picture '9-end'
+
+    # The desktop icon. Two quick double-clicks must not open anything twice.
+    foreach ($window in [WidgetWindow]::All()) { [WidgetWindow]::Close($window) }
+    [void](Wait-Until { (Get-Open) -eq '' } 10)
+    Start-Process $launcher '--open'; Start-Process $launcher '--open'
+    $opened = Wait-Until { (Get-Open) -eq 'Usage Monitor,Command Feed,Power settings,AI Usage' -and (Get-Named $desktop 'Widget settings' $type::Window) }
+    Start-Sleep 5
+    $windows = $desktop.FindAll('Children', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, 'Widget settings')).Count
+    Assert-Equal 'the icon opens the widgets that are on and the settings, each one time' 'True 4 1' "$opened $([WidgetWindow]::All().Count) $windows"
+    Save-Picture '10-icon'
+    [WidgetWindow]::Tell([WidgetWindow]::Hide); Start-Sleep 2
+    $settings = Get-Named $desktop 'Widget settings' $type::Window
+    $settings.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState('Minimized'); Start-Sleep 1
+    Start-Process $launcher '--open'; Start-Sleep 3
+    $shown = @([WidgetWindow]::All() | Where-Object { [WidgetWindow]::IsShown($_) }).Count
+    Assert-Equal 'the icon shows hidden widgets and the open settings window' 'Normal 4' "$($settings.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Current.WindowVisualState) $shown"
+
+    # All off: only the settings open.
+    foreach ($window in [WidgetWindow]::All()) { [WidgetWindow]::Close($window) }
+    $settings.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
+    [WidgetSettings]::Update({ param($s) foreach ($w in [WidgetSettings]::Widgets) { $s.SetOn($w[0], $false) } })
+    Start-Sleep 2
+    Start-Process (Join-Path (Split-Path $PSScriptRoot) 'Start Desktop Widgets.cmd') -WindowStyle Hidden
+    $opened = Wait-Until { Get-Named $desktop 'Widget settings' $type::Window }
+    Start-Sleep 4
+    Assert-Equal 'all widgets off: the Start file opens only the settings' 'True ' "$opened $(Get-Open)"
 }
 finally {
     Get-Process powershell, WidgetTray -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $processes } | Stop-Process -Force

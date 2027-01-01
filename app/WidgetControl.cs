@@ -2,12 +2,29 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Threading;
 
 // What the tray icon, the right-click menu and the settings window can do with the widgets.
 public static class WidgetControl
 {
     // The folder with WidgetLauncher.exe. A widget runs inside PowerShell, so it sets its own folder here.
     public static string AppFolder = AppDomain.CurrentDomain.BaseDirectory;
+
+    private static Mutex claim; // Kept until the program ends.
+
+    // False when another program already shows this window. Two quick clicks start two programs before the first
+    // window is there, so the second one waits for that window. It goes on when the first one ends without a window.
+    public static bool Claim(string name, Func<bool> isOpen)
+    {
+        claim = new Mutex(false, WidgetSettings.Channel + ":" + name);
+        for (int attempt = 0; attempt < 75; attempt++)
+        {
+            if (isOpen()) return false;
+            try { if (claim.WaitOne(200)) return true; }
+            catch (AbandonedMutexException) { return true; }
+        }
+        return false;
+    }
 
     public static bool IsOpen(string title) { return WidgetWindow.Find(title) != IntPtr.Zero; }
 

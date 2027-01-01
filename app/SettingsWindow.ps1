@@ -4,7 +4,7 @@ param([string]$Widget)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, System.Windows.Forms
 . (Join-Path $PSScriptRoot 'WidgetLayout.ps1')
-. (Join-Path $PSScriptRoot 'Startup.ps1')
+. (Join-Path $PSScriptRoot 'Shortcuts.ps1')
 
 $titles = @([WidgetSettings]::Widgets | ForEach-Object { $_[0] })
 
@@ -150,11 +150,11 @@ function Show-Settings {
     $lockSwitch.IsChecked = $settings.Locked
 }
 
-function Show-Startup { $startSwitch.IsChecked = @(Get-WidgetStartup $root $startupFolder).Count -gt 0 }
+function Show-Startup { $startSwitch.IsChecked = @(Get-WidgetShortcut $root $startupFolder).Count -gt 0 }
 
 try {
     # One settings window at a time.
-    if ([WidgetWindow]::ShowSettings([Array]::IndexOf($titles, $Widget))) { exit 0 }
+    if (![WidgetControl]::Claim('settings-window', { [WidgetWindow]::ShowSettings([Array]::IndexOf($titles, $Widget)) })) { exit 0 }
 
     $xaml = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'SettingsWindow.xaml') -Raw -Encoding UTF8
     $window = [Windows.Markup.XamlReader]::Parse($xaml)
@@ -275,7 +275,7 @@ try {
     })
     $startSwitch.Add_Click({
         try {
-            Set-WidgetStartup $root $startupFolder ($startSwitch.IsChecked -eq $true)
+            Set-WidgetShortcut $root $startupFolder '--saved' ($startSwitch.IsChecked -eq $true)
             Set-Status ''
         }
         catch { Set-Status $_.Exception.GetBaseException().Message }

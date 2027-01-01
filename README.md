@@ -38,18 +38,18 @@ Right-click a widget and choose its settings, or choose **Settings** from the ic
 - **Look** has four themes (Graphite, Midnight, Plum and Light), one accent color for all widgets, and the opacity of the background. **Back to the original look** undoes all of it.
 - **General** locks the widgets and sets whether they start with Windows.
 
-A widget that you turn off stays off after a restart, and the others keep their places. The X button also turns a widget off. Its desktop shortcut turns it on again. **Close all** in the tray menu only closes the widgets, so they open again with Windows.
+A widget that you turn off stays off after a restart and when you use the desktop icon, and the others keep their places. The X button also turns a widget off. Turn it on again in the settings, the right-click menu or the tray menu. **Close all** in the tray menu only closes the widgets, so they open again with Windows.
 
 ## Install
 
 1. Select **Code**, then **Download ZIP**, and extract it.
 2. Double-click `Install.cmd` in the extracted folder. Windows may warn you that the publisher is unknown, because the file is not signed.
 3. Choose whether the widgets open when Windows starts.
-4. Open the widgets from the new desktop shortcuts.
+4. Double-click the new **Desktop Widgets** icon. It opens the widgets and the settings window, where you turn each widget on or off.
 
-The installer copies the widgets to `%USERPROFILE%\Desktop Widgets`, removes the Windows download block from those copies, and adds five desktop shortcuts. It also builds three small programs on your computer from the source code in `app/`: the launcher, the tray icon and the Command Feed hook. It runs its own script with `-ExecutionPolicy Bypass`, which applies to that one run and does not change your computer's script policy.
+The installer copies the widgets to `%USERPROFILE%\Desktop Widgets`, removes the Windows download block from those copies, and adds one desktop icon. It also builds three small programs on your computer from the source code in `app/`: the launcher, the tray icon and the Command Feed hook. It runs its own script with `-ExecutionPolicy Bypass`, which applies to that one run and does not change your computer's script policy.
 
-To update from an older version, choose **Close all** in the tray menu, or close each widget, and then install again. Your Quick Files links, positions and sizes stay. If each widget had its own startup shortcut, the installer replaces them with one that opens the widgets you have on. Positions saved by a version without the tray icon are not used.
+To update from an older version, choose **Close all** in the tray menu, or close each widget, and then install again. Your Quick Files links, positions and sizes stay. If each widget had its own shortcut on the desktop or in the Startup folder, the installer replaces them with one. Positions saved by a version without the tray icon are not used.
 
 To install without questions, run `Install.cmd -Quiet`, and add `-StartWithWindows` if you want that.
 
@@ -142,7 +142,7 @@ It changes the active power plan only when you choose **Apply**.
 | `app/SettingsWindow.ps1`, `app/SettingsWindow.xaml`, `app/SettingsHost.cs` | The settings window |
 | `app/WidgetTheme.cs` | Themes and accent colors. The layouts use their names, never a fixed color |
 | `app/WidgetMenu.cs`, `app/WidgetControl.cs` | Right-click menu, and turning widgets on and off |
-| `app/Startup.ps1` | The shortcut that starts the widgets with Windows |
+| `app/Shortcuts.ps1`, `app/DesktopWidgets.ico` | The desktop icon and the shortcut that starts the widgets with Windows |
 | `app/WidgetTray.cs`, `app/WidgetLauncher.cs` | Tray icon and launcher |
 | `app/CommandHook.cs`, `app/CommandLog.cs` | Command Feed hook and log reader |
 | `tests/` | Automatic tests |
