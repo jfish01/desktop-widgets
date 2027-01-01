@@ -30,12 +30,3 @@ jobs:
           name: pictures
           path: pictures
           if-no-files-found: ignore
-      - name: TEMPORARY pictures in the log
-        if: always() && matrix.test == 'SettingsWindow'
-        shell: powershell
-        run: |
-          Add-Type -AssemblyName System.Drawing
-          foreach ($f in Get-ChildItem pictures\*.png) {
-            $i = [Drawing.Image]::FromFile($f.FullName); $m = [IO.MemoryStream]::new(); $i.Save($m, $(if ($f.Name -like "3-*") { [Drawing.Imaging.ImageFormat]::Png } else { [Drawing.Imaging.ImageFormat]::Jpeg }))
-            "PIC $($f.BaseName) " + [Convert]::ToBase64String($m.ToArray())
-          }
