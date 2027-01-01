@@ -1,0 +1,31 @@
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main, 'claude/**']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run all tests in Windows PowerShell
+        shell: powershell
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "Screen size not changed: $_" }
+          $failed = @()
+          foreach ($test in Get-ChildItem tests\Test-*.ps1) {
+            "== $($test.Name)"
+            $output = & powershell -NoProfile -STA -ExecutionPolicy Bypass -File $test.FullName 2>&1 | Out-String
+            $code = $LASTEXITCODE
+            $output
+            if ($code) {
+              $failed += $test.Name
+              $bad = ($output -split "`r?`n" | Where-Object { $_ -and $_ -notmatch '^PASS' } | Select-Object -First 25) -join '%0A'
+              "::error title=$($test.Name)::$bad"
+            }
+            else { "::notice title=$($test.Name)::$(@($output -split "`r?`n" | Where-Object { $_ -match '^PASS' }).Count) passed" }
+          }
+          if ($failed) { exit 1 }
