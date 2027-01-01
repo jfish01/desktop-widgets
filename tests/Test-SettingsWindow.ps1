@@ -143,8 +143,7 @@ try {
     Assert-Equal 'Command Feed: pause and record again' 'True False' "$paused $(Test-Path $pause)"
 
     Invoke-Click $settings 'Projects settings' $type::ListItem
-    Invoke-Click $settings '4 hours' $type::RadioButton
-    Assert-Equal 'Projects: sync time' 240 (Get-Saved).SyncMinutes
+    Assert-Equal 'Projects: the field for the tracker address' $true ([bool](Get-Named $settings 'Build Tracker address' $type::Edit))
     Save-Picture '4-settings-projects' $area
 
     # The look.

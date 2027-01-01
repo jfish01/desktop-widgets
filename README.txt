@@ -64,8 +64,8 @@ AI Usage and Command Feed need one or both of these, installed and signed in:
 If you only have one of them, that side of AI Usage works and the other shows
 "Usage unavailable".
 
-Projects needs Claude Code and the address of a Build Tracker, which you enter in
-its settings. See "How Projects works" in README.md.
+Projects is optional. It needs a Build Tracker and a scheduled task in the Claude
+desktop app. See "How Projects works" in README.md.
 
 Command Feed stays empty until you add its hooks to Claude Code or Codex. See
 "Connect Command Feed" in README.md. Codex also asks you to approve the hooks.
@@ -78,8 +78,8 @@ GOOD TO KNOW
 - Command Feed keeps the commands and part of their output in a log on your
   computer. It hides text that looks like a password or key, but it cannot
   recognize every secret, so treat the log as private.
-- Projects asks Claude Code to read your tracker, once an hour unless you change
-  it. Each time uses a little of your Claude usage. It never changes the tracker.
+- Projects shows numbers that a scheduled task in the Claude app saves. Each run of
+  that task uses some of your Claude usage.
 - Power Settings changes real Windows settings, but only when you choose Apply.
 - In Quick Files, click an empty tile to add a link. Right-click a tile or choose
   Edit to change it. Your links stay on your computer.

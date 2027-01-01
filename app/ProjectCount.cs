@@ -28,37 +28,45 @@ public sealed class ProjectRow
     public string Summary { get { return Name + ", " + (Total == 0 ? "" : Percent + "%, ") + Detail; } }
 }
 
-// Counts the releases in the saved files of a Build Tracker, as its Overview page does.
-// Each build has its data in builds/ID/data. One build can keep its data in the root folders and its first list in plan.js.
+// Counts the releases in the saved lists of a Build Tracker, as its Overview page does.
+// Each build has its data in builds/ID/data. One build can keep its data in the root collections and its first list in plan.js.
+// The index is a JSON file that says where each list is and how many documents it has. A list that is missing or not complete is an error.
 public static class ProjectCount
 {
     private static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue, RecursionLimit = 200 };
+    private const int LargestPage = 1000;
 
-    public static List<ProjectRow> Read(string folder)
+    public static Dictionary<string, object> Index(string path)
+    {
+        Dictionary<string, object> index = Json.DeserializeObject(File.ReadAllText(path)) as Dictionary<string, object>;
+        if (index == null) throw new InvalidDataException("The index file has an unknown form.");
+        return index;
+    }
+
+    public static List<ProjectRow> Read(Dictionary<string, object> index)
     {
         List<ProjectRow> rows = new List<ProjectRow>();
-        string builds = Path.Combine(folder, "builds"), own = Path.Combine(folder, "own.js"), rootId = null;
-        Dictionary<string, Dictionary<string, object>> saved = Documents(builds, "");
-        if (File.Exists(own))
+        string rootId = null, own = Script(index, "own.js");
+        Dictionary<string, Dictionary<string, object>> builds = Documents(index, "builds", "");
+        if (own != null)
         {
-            string text = File.ReadAllText(own);
-            rootId = Value(text, "id");
+            rootId = Value(own, "id");
             if (rootId == null) throw new InvalidDataException("The build in own.js has no id.");
             Dictionary<string, object> change;
-            saved.TryGetValue(rootId, out change);
+            builds.TryGetValue(rootId, out change);
             if (Shown(change))
             {
-                ProjectRow row = Count(rootId, Text(change, "name") ?? Value(text, "name") ?? rootId, FirstPlan(Path.Combine(folder, "plan.js")),
-                    Documents(Path.Combine(folder, "plan"), ""), Documents(Path.Combine(folder, "progress"), ""));
+                ProjectRow row = Count(rootId, Text(change, "name") ?? Value(own, "name") ?? rootId, FirstPlan(Script(index, "plan.js")),
+                    Documents(index, "plan", ""), Documents(index, "progress", ""));
                 row.Root = true;
                 rows.Add(row);
             }
         }
-        foreach (KeyValuePair<string, Dictionary<string, object>> build in saved.Where(b => b.Key != rootId && Shown(b.Value))
+        foreach (KeyValuePair<string, Dictionary<string, object>> build in builds.Where(b => b.Key != rootId && Shown(b.Value))
             .OrderBy(b => Text(b.Value, "addedAt") ?? "", StringComparer.Ordinal).ThenBy(b => b.Key, StringComparer.Ordinal))
         {
-            string data = Path.Combine(builds, build.Key, "data");
-            rows.Add(Count(build.Key, Text(build.Value, "name") ?? build.Key, new Dictionary<string, string>(), Documents(data, "plan."), Documents(data, "progress.")));
+            string data = "builds/" + build.Key + "/data";
+            rows.Add(Count(build.Key, Text(build.Value, "name") ?? build.Key, new Dictionary<string, string>(), Documents(index, data, "plan."), Documents(index, data, "progress.")));
         }
         return rows;
     }
@@ -89,26 +97,46 @@ public static class ProjectCount
         return row;
     }
 
-    private static Dictionary<string, Dictionary<string, object>> Documents(string folder, string start)
+    // One list: a file with one JSON record for each document.
+    private static Dictionary<string, Dictionary<string, object>> Documents(Dictionary<string, object> index, string collection, string start)
     {
         Dictionary<string, Dictionary<string, object>> found = new Dictionary<string, Dictionary<string, object>>();
-        if (!Directory.Exists(folder)) return found;
-        foreach (string file in Directory.GetFiles(folder, "*.json"))
+        object value;
+        Dictionary<string, object> list = index.TryGetValue(collection, out value) ? value as Dictionary<string, object> : null;
+        if (list == null || !list.TryGetValue("count", out value) || !(value is int)) throw new InvalidDataException("The list " + collection + " is missing.");
+        int count = (int)value, lines = 0;
+        // A full page can have a next page.
+        if (count >= LargestPage) throw new InvalidDataException("The list " + collection + " is too long.");
+        if (count == 0) return found;
+        foreach (string line in File.ReadAllLines(Text(list, "file") ?? ""))
         {
-            string name = Path.GetFileNameWithoutExtension(file);
-            if (!name.StartsWith(start, StringComparison.Ordinal)) continue;
-            Dictionary<string, object> data = Json.DeserializeObject(File.ReadAllText(file)) as Dictionary<string, object>;
-            if (data != null) found[name.Substring(start.Length)] = data;
+            if (line.Trim().Length == 0) continue;
+            Dictionary<string, object> document = Json.DeserializeObject(line) as Dictionary<string, object>;
+            string id = Text(document, "id");
+            if (id == null) continue;
+            lines++;
+            Dictionary<string, object> data = document.TryGetValue("data", out value) ? value as Dictionary<string, object> : null;
+            if (!id.StartsWith(start, StringComparison.Ordinal)) continue;
+            if (data == null) throw new InvalidDataException("A document in " + collection + " has no data.");
+            found[id.Substring(start.Length)] = data;
         }
+        if (lines != count) throw new InvalidDataException("The list " + collection + " is not complete.");
         return found;
     }
 
+    // The text of a script file, or null when the index says that the tracker does not have it.
+    private static string Script(Dictionary<string, object> index, string name)
+    {
+        object file;
+        if (!index.TryGetValue(name, out file)) throw new InvalidDataException("The file " + name + " is missing.");
+        return file == null ? null : File.ReadAllText((string)file);
+    }
+
     // The list in "window.PLAN = [...]". It is data only and never runs as a program.
-    private static Dictionary<string, string> FirstPlan(string path)
+    private static Dictionary<string, string> FirstPlan(string text)
     {
         Dictionary<string, string> found = new Dictionary<string, string>();
-        if (!File.Exists(path)) return found;
-        string text = File.ReadAllText(path);
+        if (text == null) return found;
         Match start = Regex.Match(text, @"window\.PLAN\s*=\s*\[");
         if (!start.Success) throw new InvalidDataException("The list in plan.js has an unknown form.");
         int first = start.Index + start.Length - 1, depth = 0;
@@ -148,50 +176,5 @@ public static class ProjectCount
     {
         object value;
         return data.TryGetValue(name, out value) && value is bool && (bool)value;
-    }
-
-    // Checks the report of Claude Code, one JSON record for each line: every list must be there, complete and without an error.
-    public static void Verify(string report, string folder)
-    {
-        HashSet<string> complete = new HashSet<string>();
-        bool ended = false;
-        foreach (string line in report.Split('\n'))
-        {
-            if (line.Trim().Length == 0 || line[0] != '{') continue;
-            Dictionary<string, object> record = (Dictionary<string, object>)Json.DeserializeObject(line);
-            if (Text(record, "type") == "result")
-            {
-                if (True(record, "is_error")) throw new InvalidOperationException("Claude Code could not read the tracker. Check your Claude Code sign-in.");
-                ended = true;
-            }
-            object message, content;
-            if (!record.TryGetValue("message", out message) || !(message is Dictionary<string, object>)) continue;
-            if (!((Dictionary<string, object>)message).TryGetValue("content", out content) || !(content is object[])) continue;
-            foreach (Dictionary<string, object> part in ((object[])content).OfType<Dictionary<string, object>>())
-            {
-                if (Text(part, "type") != "tool_result" || True(part, "is_error")) continue;
-                Match saved = Regex.Match(Flat(part), @"^(?:(?<count>\d+)|No) documents?\b[^""]* collection ""(?<name>[^""]+)""");
-                if (!saved.Success) continue;
-                string name = saved.Groups["name"].Value, path = Path.Combine(folder, name.Replace('/', '\\'));
-                int count = saved.Groups["count"].Success ? int.Parse(saved.Groups["count"].Value) : 0;
-                int files = Directory.Exists(path) ? Directory.GetFiles(path, "*.json").Length : 0;
-                // 1000 is the largest page, so there can be more.
-                if (files == count && count < 1000) complete.Add(name);
-            }
-        }
-        List<string> needed = new List<string> { "builds" };
-        if (File.Exists(Path.Combine(folder, "own.js"))) { needed.Add("plan"); needed.Add("progress"); }
-        foreach (KeyValuePair<string, Dictionary<string, object>> build in Documents(Path.Combine(folder, "builds"), ""))
-            if (Shown(build.Value)) needed.Add("builds/" + build.Key + "/data");
-        if (!ended || !needed.All(complete.Contains)) throw new InvalidOperationException("The tracker was not read completely. The next sync tries again.");
-    }
-
-    private static string Flat(Dictionary<string, object> part)
-    {
-        object content;
-        if (!part.TryGetValue("content", out content)) return "";
-        object[] list = content as object[];
-        if (list == null) return content as string ?? "";
-        return string.Join("\n", list.OfType<Dictionary<string, object>>().Select(c => Text(c, "text") ?? "").ToArray());
     }
 }

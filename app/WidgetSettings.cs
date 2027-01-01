@@ -51,8 +51,6 @@ public sealed class WidgetSettings
     public static readonly string[] QuotaChoices = { "Both", "Claude", "Codex" };
     public int UpdateSeconds = 2;
     public string QuotaShow = "Both";
-    public static readonly int[] SyncChoices = { 15, 60, 240, 1440 };
-    public int SyncMinutes = 60;
     public string TrackerUrl = "";
 
     // Windows notifications. The two percentages are for Claude and for Codex.
@@ -134,10 +132,6 @@ public sealed class WidgetSettings
             {
                 if (Number(value, out number) && number >= 1 && number <= LongestCommand) settings.CommandMinutes = number;
             }
-            else if (name == "SyncMinutes")
-            {
-                if (Number(value, out number) && Array.IndexOf(SyncChoices, number) >= 0) settings.SyncMinutes = number;
-            }
             else if (name == "TrackerUrl") settings.TrackerUrl = value;
             else if (name == "SettingsWindow")
             {
@@ -198,7 +192,6 @@ public sealed class WidgetSettings
         text.AppendLine("AlertWarnPercent=" + WarnPercent.ToString(CultureInfo.InvariantCulture));
         text.AppendLine("AlertFinalPercent=" + FinalPercent.ToString(CultureInfo.InvariantCulture));
         text.AppendLine("AlertCommandMinutes=" + CommandMinutes.ToString(CultureInfo.InvariantCulture));
-        text.AppendLine("SyncMinutes=" + SyncMinutes.ToString(CultureInfo.InvariantCulture));
         text.AppendLine("TrackerUrl=" + TrackerUrl);
         text.AppendLine(string.Format(CultureInfo.InvariantCulture, "SettingsWindow={0},{1}", Window[0], Window[1]));
         foreach (KeyValuePair<string, string> accent in Accents) text.AppendLine("Accent." + accent.Key + "=" + accent.Value);

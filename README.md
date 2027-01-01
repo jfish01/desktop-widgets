@@ -37,7 +37,7 @@ The first layout is made for a 1920 x 1080 main screen. On a larger screen, unlo
 
 Right-click a widget and choose its settings, or choose **Settings** from the icon near the clock. Changes show in the widgets within about a second. Drag a corner or an edge to resize the window. It opens at its last size.
 
-- **Widgets** turns each widget on or off and gives it its own accent color. Usage Monitor can update every 2, 5 or 10 seconds. AI Usage can show both sides, only Claude or only Codex. For Command Feed you can pause recording here. For Projects you enter the address of your Build Tracker and choose how often it syncs.
+- **Widgets** turns each widget on or off and gives it its own accent color. Usage Monitor can update every 2, 5 or 10 seconds. AI Usage can show both sides, only Claude or only Codex. For Command Feed you can pause recording here. For Projects you enter the address of your Build Tracker.
 - **Look** has four themes (Graphite, Midnight, Plum and Light), one accent color for all widgets, the size of the widgets, and the opacity of the background. The size slider also works while the widgets are locked. **Back to the original look** undoes everything here except the size.
 - **General** locks the widgets, turns **Snap to align** on or off, sets whether the widgets start with Windows, and has the alerts.
 
@@ -71,7 +71,7 @@ To have Claude Code install them, use [Prompt for Claude Code.txt](Prompt%20for%
 - For AI Usage and Command Feed, one or both of these, installed and signed in:
   - [Claude Code](https://code.claude.com/docs/en/setup) command-line program. AI Usage needs a paid Claude plan. The copy inside the Claude desktop app does not count for AI Usage.
   - Codex CLI, signed in with a ChatGPT account.
-- For Projects, Claude Code, signed in with a paid Claude plan, and a Build Tracker artifact that your account can open
+- For Projects, which is optional: the Claude desktop app, signed in with a paid Claude plan, and a Build Tracker artifact that your account can open
 
 If you only have one, that side of AI Usage works and the other shows "Usage unavailable".
 
@@ -132,15 +132,21 @@ The Claude reply is plain text, so a Claude Code update can change it and break 
 
 Projects shows the builds of a Build Tracker, which is a Claude artifact that keeps the releases of each build in its own database. Each build is one row: green is done, yellow is the rest, and the text below the bar says how many releases wait for a check. Click a row to open that build in your browser.
 
-1. Right-click the widget and choose **Projects settings**.
-2. Paste the address of your Build Tracker. It starts with `https://claude.ai/artifact/`.
-3. Choose how often to sync: every 15 minutes, 1 hour, 4 hours or 1 day. **Sync now** on the widget syncs at once.
+This widget is optional. If you do not have a Build Tracker, turn Projects off in the settings. The other widgets do not need it.
 
-Each sync runs Claude Code in the background with a small model and takes about half a minute. It counts toward your Claude usage, a little each time, so a longer time between syncs uses less.
+The widget itself does not connect to Claude. A scheduled task in the Claude desktop app reads the tracker and saves the numbers, and the widget shows them. To set it up:
 
-- Claude gets only the two tools for artifacts, and permission to save files in one temporary folder. It gets no permission to change the tracker.
-- The widget checks that every list arrived complete, counts the releases itself and deletes the temporary folder. It keeps only the names and the numbers, in `%USERPROFILE%\.desktop-widgets\projects.json`.
-- If a sync fails, the last numbers stay and the status shows how old they are. Point at it to see the reason.
+1. Right-click the widget and choose **Projects settings**. Paste the address of your Build Tracker. It starts with `https://claude.ai/artifact/`.
+2. Open [Projects sync task.txt](Projects%20sync%20task.txt), put in your tracker address and the folder of the widgets, and paste the text into a Claude Code session in the Claude desktop app. Claude creates the task.
+3. Open the task in the app under **Scheduled** or **Routines** and choose **Run now** once. If it asks for permission, allow the tools that read artifacts, the index file and the script `SaveProjects.ps1`, so that later runs do not stop.
+
+What the task does:
+
+- It runs every 4 hours, only while the Claude app is open and the computer is awake. Change the time or use **Run now** in the Claude app.
+- Each run is a Claude session and counts toward your Claude usage. A longer time between runs uses less.
+- Claude reads the lists of the tracker. The instructions tell it never to change the tracker.
+- The script `app/SaveProjects.ps1` checks that every list is complete, counts the releases and deletes the saved lists. It keeps only the names and the numbers, in `%USERPROFILE%\.desktop-widgets\projects.json`.
+- If a run fails, the last numbers stay. The widget shows the time of the last sync, and marks the numbers as old after 24 hours.
 
 The widget knows the data format of one kind of tracker: collections named `builds`, `plan` and `progress`, and `builds/ID/data`. Other artifacts do not work.
 
@@ -171,7 +177,7 @@ It changes the active power plan only when you choose **Apply**.
 | `app/WidgetMenu.cs`, `app/WidgetControl.cs` | Right-click menu, and turning widgets on and off |
 | `app/Shortcuts.ps1`, `app/DesktopWidgets.ico` | The desktop icon and the shortcut that starts the widgets with Windows |
 | `app/WidgetAlerts.cs`, `app/ShowAlert.ps1` | When an alert comes, and the Windows notification |
-| `app/SyncProjects.ps1`, `app/ProjectSync.ps1`, `app/ProjectCount.cs` | Projects sync, its schedule and the counting |
+| `app/SaveProjects.ps1`, `app/ProjectCount.cs`, `app/ProjectSync.ps1` | Projects: last step of the sync task, the counting and the status |
 | `app/WidgetTray.cs`, `app/WidgetLauncher.cs` | Tray icon and launcher |
 | `app/CommandHook.cs`, `app/CommandLog.cs` | Command Feed hook and log reader |
 | `tests/` | Automatic tests |

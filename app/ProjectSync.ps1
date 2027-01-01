@@ -1,26 +1,15 @@
-# When the Projects widget reads the tracker, and what it shows about that.
-
-function Test-SyncDue {
-    param([DateTimeOffset]$Now, $SyncedAt, $TriedAt, [int]$Minutes)
-
-    # After a failed sync, wait before the next one. Each try uses some Claude usage.
-    if ($TriedAt -and ($Now - $TriedAt).TotalMinutes -lt [Math]::Min($Minutes, 30)) { return $false }
-    !$SyncedAt -or ($Now - $SyncedAt).TotalMinutes -ge $Minutes
-}
+# What the Projects widget shows about its last sync, and its rows. A scheduled task in the Claude app does the sync.
 
 function Format-Sync {
-    param([DateTimeOffset]$Now, $SyncedAt, [int]$Minutes, [bool]$Running, [string]$ErrorText)
+    param([DateTimeOffset]$Now, $SyncedAt)
 
-    $clock = if ($SyncedAt) { if ($SyncedAt.Date -eq $Now.Date) { '{0:h:mm tt}' -f $SyncedAt } else { '{0:MMM d h:mm tt}' -f $SyncedAt } }
-    $detail = if ($SyncedAt) { 'Last sync {0:ddd, MMM d h:mm tt}' -f $SyncedAt }
-    if ($ErrorText) { $detail = (@($detail, $ErrorText) | Where-Object { $_ }) -join '. ' }
-    $old = $false
-    $text = if ($Running) { 'Syncing' }
-        elseif ($ErrorText) { $old = $true; if ($SyncedAt) { "Sync failed. From $clock" } else { 'Sync failed' } }
-        elseif (!$SyncedAt) { '' }
-        elseif (($Now - $SyncedAt).TotalMinutes -ge 2 * $Minutes) { $old = $true; "Old. From $clock" }
-        else { "Synced $clock" }
-    @{ Text = $text; Detail = $detail; Old = $old }
+    if (!$SyncedAt) { return @{ Text = ''; Detail = $null; Old = $false } }
+    $clock = if ($SyncedAt.Date -eq $Now.Date) { '{0:h:mm tt}' -f $SyncedAt } else { '{0:MMM d h:mm tt}' -f $SyncedAt }
+    $detail = 'Last sync {0:ddd, MMM d h:mm tt}' -f $SyncedAt
+    if (($Now - $SyncedAt).TotalHours -gt 24) {
+        return @{ Text = "Old. From $clock"; Detail = "$detail. Check the sync task in the Claude app."; Old = $true }
+    }
+    @{ Text = "Synced $clock"; Detail = $detail; Old = $false }
 }
 
 function ConvertTo-ProjectRow {

@@ -97,9 +97,6 @@ function Show-Widget {
             Add-Choice $optionChoices 'Paused' 'Paused'
         }
         'Projects' {
-            $label = 'Sync every'
-            $names = @{ 15 = '15 minutes'; 60 = '1 hour'; 240 = '4 hours'; 1440 = '1 day' }
-            foreach ($minutes in [WidgetSettings]::SyncChoices) { Add-Choice $optionChoices $names[$minutes] $minutes }
             $trackerBox.Text = [WidgetSettings]::Load().TrackerUrl
         }
     }
@@ -111,7 +108,7 @@ function Show-Widget {
         'AI Usage' { 'The widget does not ask for the usage of a hidden side.' }
         'Quick Files' { 'To change a link, right-click it on the widget.' }
         'Power settings' { 'This only changes how the widget looks. It does not change your power plan.' }
-        'Projects' { 'Each sync asks Claude Code to read the tracker, which uses a little of your Claude usage. The tracker is never changed.' }
+        'Projects' { 'A scheduled task in the Claude app updates the numbers. Change its time, or use Run now, in the Claude app.' }
         default { '' }
     }
     Show-Settings
@@ -144,7 +141,6 @@ function Show-Settings {
     switch ($title) {
         'Usage Monitor' { Select-Choice $optionChoices $settings.UpdateSeconds }
         'AI Usage' { Select-Choice $optionChoices $settings.QuotaShow }
-        'Projects' { Select-Choice $optionChoices $settings.SyncMinutes }
         'Command Feed' { Select-Choice $optionChoices $(if ([IO.File]::Exists($pausePath)) { 'Paused' } else { 'On' }) }
     }
 
@@ -308,7 +304,6 @@ try {
         switch ($titles[$list.SelectedIndex]) {
             'Usage Monitor' { Save-Change { param($s) $s.UpdateSeconds = [int]$value }.GetNewClosure() }
             'AI Usage' { Save-Change { param($s) $s.QuotaShow = $value }.GetNewClosure() }
-            'Projects' { Save-Change { param($s) $s.SyncMinutes = [int]$value }.GetNewClosure() }
             'Command Feed' {
                 # The same file as the Pause button of the widget. The hook program reads it.
                 try {

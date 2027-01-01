@@ -1,5 +1,5 @@
 # Run: powershell -NoProfile -ExecutionPolicy RemoteSigned -File tests\Test-Projects.ps1
-# Counts a made-up Build Tracker. It does not start Claude Code and uses no network.
+# Counts a made-up Build Tracker. It uses no network.
 $ErrorActionPreference = 'Stop'
 $app = Join-Path (Split-Path -Parent $PSScriptRoot) 'app'
 Add-Type -AssemblyName System.Web.Extensions
@@ -14,75 +14,103 @@ function Assert-Equal {
     if ("$Expected" -ceq "$Actual") { "PASS  $Name" }
     else { $script:failed++; "FAIL  $Name : expected '$Expected', got '$Actual'" }
 }
+# The saved lists of a tracker, as the scheduled task gets them: one record for each line, and an index with the counts.
+$lists = @{}; $scripts = @{ 'own.js' = $null; 'plan.js' = $null }
 function Save-Document {
-    param([string]$Path, $Data)
-    $file = Join-Path $folder $Path
-    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $file))
-    [IO.File]::WriteAllText($file, $(if ($Data -is [string]) { $Data } else { $Data | ConvertTo-Json -Compress }))
+    param([string]$Collection, [string]$Id, $Data)
+    if (!$lists[$Collection]) { $lists[$Collection] = [ordered]@{} }
+    $lists[$Collection][$Id] = @{ notice = 'data'; id = $Id; data = $Data; version = 1 } | ConvertTo-Json -Compress -Depth 5
 }
-function Format-Rows { (@([ProjectCount]::Read($folder) | ForEach-Object { "$($_.Name) $($_.Done)/$($_.Total) $($_.Check) $($_.PercentText)" }) -join '; ') }
-function New-Result {
-    param([string]$Text, [bool]$Failed)
-    @{ type = 'user'; message = @{ content = @(@{ type = 'tool_result'; content = $Text; is_error = $Failed }) } } | ConvertTo-Json -Compress -Depth 6
+function New-Index {
+    $index = @{ url = 'https://claude.ai/artifact/AbCdEfGhIjKlMnOp' }
+    foreach ($name in $scripts.Keys) {
+        if ($scripts[$name]) { $index[$name] = Join-Path $folder $name; [IO.File]::WriteAllText($index[$name], $scripts[$name]) } else { $index[$name] = $null }
+    }
+    foreach ($name in $lists.Keys) {
+        $file = Join-Path $folder (($name -replace '/', '-') + '.txt')
+        [IO.File]::WriteAllLines($file, [string[]]@($lists[$name].Values))
+        $index[$name] = @{ count = $lists[$name].Count; file = $file }
+    }
+    $index
 }
-function Test-Report {
-    param([string[]]$Lines)
-    try { [ProjectCount]::Verify(($Lines -join "`n"), $folder); 'complete' } catch { $_.Exception.GetBaseException().Message }
+function Read-Index {
+    param($Index)
+    $file = Join-Path $folder 'index.json'
+    [IO.File]::WriteAllText($file, ($Index | ConvertTo-Json -Depth 5))
+    [ProjectCount]::Read([ProjectCount]::Index($file))
+}
+function Format-Rows { (@(Read-Index (New-Index) | ForEach-Object { "$($_.Name) $($_.Done)/$($_.Total) $($_.Check) $($_.PercentText)" }) -join '; ') }
+function Test-Index {
+    param([scriptblock]$Change)
+    $index = New-Index
+    & $Change $index
+    try { [void](Read-Index $index); 'complete' } catch { $_.Exception.GetBaseException().Message }
 }
 
 try {
+    [void][IO.Directory]::CreateDirectory($folder)
+    $lists['builds/garden/data'] = [ordered]@{}
     # A tracker with two normal builds, an archived one and the example.
-    Save-Document 'builds\garden.json' @{ name = 'Garden & Co'; addedAt = '2026-02-01' }
-    Save-Document 'builds\shop.json' @{ name = 'Shop'; addedAt = '2026-01-01' }
-    Save-Document 'builds\old.json' @{ name = 'Old'; archived = $true }
-    Save-Document 'builds\example.json' @{ name = 'Example'; example = $true }
-    Save-Document 'builds\shop\data\plan.R1.json' @{ title = 'One'; status = 'Done' }
-    Save-Document 'builds\shop\data\plan.R2.json' @{ title = 'Two' }
-    Save-Document 'builds\shop\data\plan.R3.json' @{ title = 'Three' }
-    Save-Document 'builds\shop\data\plan.R4.json' @{ title = 'Four'; deleted = $true }
-    Save-Document 'builds\shop\data\plan.R5.json' @{ goal = 'no title' }
-    Save-Document 'builds\shop\data\progress.R1.json' @{ status = 'Needs your check' }
-    Save-Document 'builds\shop\data\progress.R2.json' @{ status = 'Done' }
-    Save-Document 'builds\shop\data\progress.R9.json' @{ status = 'Done' }
-    Save-Document 'builds\shop\data\meta.runsheet.json' @{ batches = 1 }
+    Save-Document 'builds' 'garden' @{ name = 'Garden & Co'; addedAt = '2026-02-01' }
+    Save-Document 'builds' 'shop' @{ name = 'Shop'; addedAt = '2026-01-01' }
+    Save-Document 'builds' 'old' @{ name = 'Old'; archived = $true }
+    Save-Document 'builds' 'example' @{ name = 'Example'; example = $true }
+    Save-Document 'builds/shop/data' 'plan.R1' @{ title = 'One'; status = 'Done' }
+    Save-Document 'builds/shop/data' 'plan.R2' @{ title = 'Two' }
+    Save-Document 'builds/shop/data' 'plan.R3' @{ title = 'Three' }
+    Save-Document 'builds/shop/data' 'plan.R4' @{ title = 'Four'; deleted = $true }
+    Save-Document 'builds/shop/data' 'plan.R5' @{ goal = 'no title' }
+    Save-Document 'builds/shop/data' 'progress.R1' @{ status = 'Needs your check' }
+    Save-Document 'builds/shop/data' 'progress.R2' @{ status = 'Done' }
+    Save-Document 'builds/shop/data' 'progress.R9' @{ status = 'Done' }
+    Save-Document 'builds/shop/data' 'meta.runsheet' @{ batches = 1 }
     Assert-Equal 'counts each open build, oldest first' 'Shop 1/3 1 33%; Garden & Co 0/0 0 ' (Format-Rows)
 
     # The build that keeps its data in the root folders.
-    Save-Document 'own.js' "window.OWN = {`n  id: 'main-build', name: 'Main build', goal: 'x' };"
-    Save-Document 'plan.js' "// list`nwindow.PLAN = [ {`"id`": `"1`", `"status`": `"Done`", `"note`": `"a ] and \`" }`"}, {`"id`": `"2`", `"status`": `"`", `"list`": [1]}, {`"id`": `"3`"}, {`"id`": `"4`"} ];`nwindow.MORE = [1];"
-    Save-Document 'plan\3.json' @{ deleted = $true }
-    Save-Document 'plan\5.json' @{ title = 'Five'; status = 'Done' }
-    Save-Document 'plan\6.json' @{ priority = 'High' }
-    Save-Document 'progress\2.json' @{ status = 'Done' }
-    Save-Document 'progress\4.json' @{ status = 'Needs your check' }
+    $scripts['own.js'] = "window.OWN = {`n  id: 'main-build', name: 'Main build', goal: 'x' };"
+    $scripts['plan.js'] = "// list`nwindow.PLAN = [ {`"id`": `"1`", `"status`": `"Done`", `"note`": `"a ] and \`" }`"}, {`"id`": `"2`", `"status`": `"`", `"list`": [1]}, {`"id`": `"3`"}, {`"id`": `"4`"} ];`nwindow.MORE = [1];"
+    Save-Document 'plan' '3' @{ deleted = $true }
+    Save-Document 'plan' '5' @{ title = 'Five'; status = 'Done' }
+    Save-Document 'plan' '6' @{ priority = 'High' }
+    Save-Document 'progress' '2' @{ status = 'Done' }
+    Save-Document 'progress' '4' @{ status = 'Needs your check' }
     Assert-Equal 'the root build comes first' 'Main build 3/4 1 75%; Shop 1/3 1 33%; Garden & Co 0/0 0 ' (Format-Rows)
-    Save-Document 'builds\main-build.json' @{ name = 'New name' }
+    Save-Document 'builds' 'main-build' @{ name = 'New name' }
     Assert-Equal 'a saved name of the root build wins, and it is not listed twice' 'New name 3/4 1 75%; Shop 1/3 1 33%; Garden & Co 0/0 0 ' (Format-Rows)
-    Assert-Equal 'the text below a bar' '3 of 4 done, 1 to check|No releases yet' "$(([ProjectCount]::Read($folder))[0].Detail)|$(([ProjectCount]::Read($folder))[2].Detail)"
+    Assert-Equal 'the text below a bar' '3 of 4 done, 1 to check|No releases yet' "$((Read-Index (New-Index))[0].Detail)|$((Read-Index (New-Index))[2].Detail)"
     $half = [ProjectRow]::new(); $half.Done = 1; $half.Total = 8
     Assert-Equal 'rounds as the tracker does' 13 $half.Percent
 
-    # The report of Claude Code.
-    $good = @((New-Result '5 documents from collection "builds" saved as JSON files'), (New-Result '3 documents from collection "plan" saved as JSON files'),
-        (New-Result '2 documents from collection "progress" saved as JSON files'), (New-Result '9 documents from collection "builds/shop/data" saved as JSON files'),
-        (New-Result 'No documents matched in collection "builds/garden/data".'), (New-Result '0 documents from collection "builds/main-build/data" saved'), '{"type":"result","is_error":false}')
-    $again = 'The tracker was not read completely. The next sync tries again.'
-    Assert-Equal 'a complete report' 'complete' (Test-Report $good)
-    Assert-Equal 'a missing list is found' $again (Test-Report ($good | Where-Object { $_ -notmatch 'garden' }))
-    Assert-Equal 'a list with missing files is found' $again (Test-Report ($good -replace '9 documents', '10 documents'))
-    Assert-Equal 'a refused list is found' $again (Test-Report (@((New-Result '5 documents from collection "builds" saved' $true)) + $good[1..6]))
-    Assert-Equal 'a stopped run is found' $again (Test-Report $good[0..5])
-    Assert-Equal 'an error of Claude Code is shown' 'Claude Code could not read the tracker. Check your Claude Code sign-in.' (Test-Report '{"type":"result","is_error":true}')
+    # An index that is not complete must not change the numbers.
+    Assert-Equal 'a complete index' 'complete' (Test-Index { })
+    Assert-Equal 'a missing list is found' 'The list builds/garden/data is missing.' (Test-Index { param($i) $i.Remove('builds/garden/data') })
+    Assert-Equal 'a missing script file is found' 'The file own.js is missing.' (Test-Index { param($i) $i.Remove('own.js') })
+    Assert-Equal 'a list with missing documents is found' 'The list progress is not complete.' (Test-Index { param($i) $i['progress'].count++ })
+    Assert-Equal 'a list with a next page is found' 'The list plan is too long.' (Test-Index { param($i) $i['plan'].count = 1000 })
 
-    # When to sync.
+    # The last step of the scheduled task.
+    $env:DESKTOP_WIDGETS_FOLDER = Join-Path $folder 'settings'
+    [void][IO.Directory]::CreateDirectory($env:DESKTOP_WIDGETS_FOLDER)
+    $copies = Join-Path $folder 'tool-results'; [void][IO.Directory]::CreateDirectory($copies)
+    function Invoke-Save {
+        param([string]$Tracker)
+        $index = New-Index
+        $copy = Join-Path $copies 'mcp-claude-artifacts-blob-1-a.txt'
+        Copy-Item $index['progress'].file $copy; $index['progress'].file = $copy
+        [IO.File]::WriteAllText((Join-Path $env:DESKTOP_WIDGETS_FOLDER 'settings.txt'), "TrackerUrl=$Tracker")
+        [IO.File]::WriteAllText((Join-Path $env:DESKTOP_WIDGETS_FOLDER 'projects-index.json'), ($index | ConvertTo-Json -Depth 5))
+        (& powershell -NoProfile -ExecutionPolicy RemoteSigned -File (Join-Path $app 'SaveProjects.ps1')) -join '; '
+    }
+    $numbers = Join-Path $env:DESKTOP_WIDGETS_FOLDER 'projects.json'
+    Assert-Equal 'another tracker than in the settings is refused' 'Not saved. The task reads another Build Tracker than the one in the settings of the Projects widget. False' "$(Invoke-Save 'https://claude.ai/artifact/ZzZzZzZzZzZzZzZz') $(Test-Path $numbers)"
+    Assert-Equal 'the task saves the numbers' 'New name: 3 of 4 done, 1 to check; Shop: 1 of 3 done, 1 to check; Garden & Co: 0 of 0 done, 0 to check' (Invoke-Save 'https://claude.ai/artifact/AbCdEfGhIjKlMnOp')
+    $rows = @(ConvertTo-ProjectRow ([IO.File]::ReadAllText($numbers) | ConvertFrom-Json))
+    Assert-Equal 'the widget reads them' 'New name 75% True' "$($rows[0].Name) $($rows[0].PercentText) $($rows[0].Root)"
+    Assert-Equal 'only the copy of the app and the index are deleted' 'False False True' "$(Test-Path (Join-Path $copies '*')) $(Test-Path (Join-Path $env:DESKTOP_WIDGETS_FOLDER 'projects-index.json')) $(Test-Path (Join-Path $folder 'plan.txt'))"
+
+    # The status.
     $now = [DateTimeOffset]::new(2026, 5, 5, 12, 0, 0, [TimeSpan]::Zero)
-    Assert-Equal 'sync: never done, due, not due, just tried, tried long ago' 'True True False False True' (@(
-        (Test-SyncDue $now $null $null 60), (Test-SyncDue $now $now.AddMinutes(-60) $null 60), (Test-SyncDue $now $now.AddMinutes(-59) $null 60),
-        (Test-SyncDue $now $null $now.AddMinutes(-29) 60), (Test-SyncDue $now $now.AddHours(-2) $now.AddMinutes(-31) 60)) -join ' ')
-    Assert-Equal 'the normal status' 'Synced 11:30 AM False' "$((Format-Sync $now $now.AddMinutes(-30) 60 $false '').Text) $((Format-Sync $now $now.AddMinutes(-30) 60 $false '').Old)"
-    $failedSync = Format-Sync $now $now.AddMinutes(-90) 60 $false 'No sign-in.'
-    Assert-Equal 'a failed sync keeps the time of the numbers' 'Sync failed. From 10:30 AM True' "$($failedSync.Text) $($failedSync.Old)"
-    Assert-Equal 'old numbers are marked' 'Old. From May 4 12:00 PM True' "$((Format-Sync $now $now.AddDays(-1) 60 $false '').Text) $((Format-Sync $now $now.AddDays(-1) 60 $false '').Old)"
+    Assert-Equal 'the status: no sync, new, old' ' False|Synced 11:30 AM False|Synced May 4 12:00 PM False|Old. From May 4 11:59 AM True' ((@($null, $now.AddMinutes(-30), $now.AddHours(-24), $now.AddMinutes(-1441)) | ForEach-Object { $s = Format-Sync $now $_; "$($s.Text) $($s.Old)" }) -join '|')
 
     # Addresses. They go into a prompt and to the browser.
     $url = 'https://claude.ai/artifact/AbCdEfGhIjKlMnOp'
@@ -90,5 +118,5 @@ try {
     Assert-Equal 'only the address of a Claude artifact is accepted' 'True True False False False False False False' (($tries | ForEach-Object { [WidgetSettings]::IsTracker($_) }) -join ' ')
     Assert-Equal 'each project opens its own page' "$url#home $url#build-shop-home $url#overview" (@((Get-ProjectLink $url @{ Id = 'main-build'; Root = $true }), (Get-ProjectLink $url @{ Id = 'shop' }), (Get-ProjectLink $url @{ Id = 'a b"' })) -join ' ')
 }
-finally { if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse } }
+finally { $env:DESKTOP_WIDGETS_FOLDER = $null; if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse } }
 if ($script:failed) { exit 1 }

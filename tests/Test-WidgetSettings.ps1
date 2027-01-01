@@ -80,12 +80,12 @@ try {
 
     # Alerts, sync, snap and the settings window.
     [IO.File]::WriteAllText([WidgetSettings]::FilePath, '')
-    [WidgetSettings]::Update({ param($s) $s.Snap = $false; $s.WarnOn = $false; $s.CommandOn = $false; $s.SetWarnPercent(70); $s.SetFinalPercent(90); $s.CommandMinutes = 12; $s.SyncMinutes = 240; $s.TrackerUrl = 'https://claude.ai/artifact/AbCdEfGhIjKl'; $s.Window = 450, 700 })
+    [WidgetSettings]::Update({ param($s) $s.Snap = $false; $s.WarnOn = $false; $s.CommandOn = $false; $s.SetWarnPercent(70); $s.SetFinalPercent(90); $s.CommandMinutes = 12; $s.TrackerUrl = 'https://claude.ai/artifact/AbCdEfGhIjKl'; $s.Window = 450, 700 })
     $s = [WidgetSettings]::Load()
-    Assert-Equal 'the new choices are saved' 'False False True False 70 90 12 240 https://claude.ai/artifact/AbCdEfGhIjKl 450,700' "$($s.Snap) $($s.WarnOn) $($s.FinalOn) $($s.CommandOn) $($s.WarnPercent) $($s.FinalPercent) $($s.CommandMinutes) $($s.SyncMinutes) $($s.TrackerUrl) $($s.Window -join ',')"
-    [IO.File]::WriteAllText([WidgetSettings]::FilePath, "AlertWarnPercent=99`r`nAlertFinalPercent=101`r`nAlertCommandMinutes=0`r`nSyncMinutes=1`r`nSettingsWindow=5,5")
+    Assert-Equal 'the new choices are saved' 'False False True False 70 90 12 https://claude.ai/artifact/AbCdEfGhIjKl 450,700' "$($s.Snap) $($s.WarnOn) $($s.FinalOn) $($s.CommandOn) $($s.WarnPercent) $($s.FinalPercent) $($s.CommandMinutes) $($s.TrackerUrl) $($s.Window -join ',')"
+    [IO.File]::WriteAllText([WidgetSettings]::FilePath, "AlertWarnPercent=99`r`nAlertFinalPercent=101`r`nAlertCommandMinutes=0`r`nSettingsWindow=5,5")
     $s = [WidgetSettings]::Load()
-    Assert-Equal 'damaged new values: safe defaults' '94 95 5 60 400,600' "$($s.WarnPercent) $($s.FinalPercent) $($s.CommandMinutes) $($s.SyncMinutes) $($s.Window -join ',')"
+    Assert-Equal 'damaged new values: safe defaults' '94 95 5 400,600' "$($s.WarnPercent) $($s.FinalPercent) $($s.CommandMinutes) $($s.Window -join ',')"
     $s.SetWarnPercent(97); $up = "$($s.WarnPercent) $($s.FinalPercent)"; $s.SetFinalPercent(60)
     Assert-Equal 'the first warning stays below the final one' '97 98 59 60' "$up $($s.WarnPercent) $($s.FinalPercent)"
 

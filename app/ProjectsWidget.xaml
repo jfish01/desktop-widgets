@@ -153,8 +153,6 @@
           <DockPanel Margin="0,0,10,0">
             <CheckBox x:Name="LockWidget" DockPanel.Dock="Left" Content="Locked" ToolTip="Lock the place and size of all widgets" Foreground="{DynamicResource TextSoft}"
                       IsChecked="True" VerticalAlignment="Center"/>
-            <Button x:Name="SyncButton" DockPanel.Dock="Right" Content="Sync now" Style="{StaticResource ActionButton}" MinWidth="80"
-                    ToolTip="Read the Build Tracker now. This uses a little of your Claude usage."/>
             <TextBlock x:Name="Status" TextAlignment="Right" Foreground="{DynamicResource TextMuted}" FontSize="11" VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis" Margin="8,0" AutomationProperties.LiveSetting="Polite"/>
           </DockPanel>

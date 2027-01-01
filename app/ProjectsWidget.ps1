@@ -5,31 +5,6 @@ Add-Type -AssemblyName PresentationFramework, System.Windows.Forms, System.Web.E
 . (Join-Path $PSScriptRoot 'QuotaFormat.ps1')
 . (Join-Path $PSScriptRoot 'ProjectSync.ps1')
 
-function Start-Sync {
-    $state.TriedAt = [DateTimeOffset]::Now
-    try {
-        $proc = [Diagnostics.ProcessStartInfo]::new()
-        $proc.FileName = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
-        $proc.Arguments = '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "{0}" -Folder "{1}"' -f (Join-Path $PSScriptRoot 'SyncProjects.ps1'), $folder
-        $proc.UseShellExecute = $false
-        $proc.CreateNoWindow = $true
-        $proc.RedirectStandardOutput = $true
-        $state.Process = [Diagnostics.Process]::Start($proc)
-        $state.Output = $state.Process.StandardOutput.ReadToEndAsync()
-    }
-    catch { $state.Error = 'Could not start the sync.' }
-}
-
-function Complete-Sync {
-    if (!$state.Process -or !$state.Output.IsCompleted -or !$state.Process.HasExited) { return }
-    try { $state.Error = ($state.Output.GetAwaiter().GetResult() | ConvertFrom-Json).Error }
-    catch { $state.Error = 'The sync stopped.' }
-    finally {
-        $state.Process.Dispose()
-        $state.Process = $state.Output = $null
-    }
-}
-
 # Reads the saved numbers again only after the file changed.
 function Read-Projects {
     $file = [IO.FileInfo]::new($path)
@@ -43,13 +18,10 @@ function Update-Projects {
     $now = [DateTimeOffset]::Now
     $settings = $widgetHost.Settings
     $hasTracker = [WidgetSettings]::IsTracker($settings.TrackerUrl)
-    Complete-Sync
     Read-Projects
     # Numbers of another tracker are not shown.
     $saved = if ($state.Saved -and $state.Saved.Url -eq $settings.TrackerUrl) { $state.Saved }
     $syncedAt = if ($saved) { ConvertTo-LocalTime $saved.SyncedAt }
-    if ($settings.TrackerUrl -ne $state.Url) { $state.Url = $settings.TrackerUrl; $state.Error = $null; $state.TriedAt = $null }
-    if ($hasTracker -and !$state.Process -and (Test-SyncDue $now $syncedAt $state.TriedAt $settings.SyncMinutes)) { Start-Sync }
 
     $mark = "$($state.Stamp)|$($settings.TrackerUrl)"
     if ($mark -ne $state.Shown) {
@@ -57,12 +29,10 @@ function Update-Projects {
         $state.Shown = $mark
     }
     $empty.Text = if (!$hasTracker) { 'Right-click this widget, choose Projects settings, and add the address of your Build Tracker.' }
-        elseif (!$saved -and $state.Process) { 'Reading your projects. This takes about half a minute.' }
-        elseif (!$saved) { 'No projects yet.' }
+        elseif (!$saved) { 'No sync yet. A scheduled task in the Claude app updates this widget. See the README.' }
         elseif (!@($saved.Projects).Count) { 'The Build Tracker has no open projects.' }
     $empty.Visibility = if ($empty.Text) { 'Visible' } else { 'Collapsed' }
-    $syncButton.IsEnabled = $hasTracker -and !$state.Process
-    $view = Format-Sync $now $syncedAt $settings.SyncMinutes ([bool]$state.Process) $(if ($hasTracker) { $state.Error })
+    $view = Format-Sync $now $syncedAt
     $status.Text = $view.Text
     $status.ToolTip = $view.Detail
     $status.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if ($view.Old) { 'Warning' } else { 'TextMuted' }))
@@ -78,8 +48,7 @@ try {
     $list = $window.FindName('Projects')
     $empty = $window.FindName('Empty')
     $status = $window.FindName('Status')
-    $syncButton = $window.FindName('SyncButton')
-    $state = @{ Process = $null; Output = $null; Error = $null; TriedAt = $null; Stamp = -1; Saved = $null; Shown = $null; Url = $null }
+    $state = @{ Stamp = -1; Saved = $null; Shown = $null }
 
     $list.AddHandler([Windows.Controls.Primitives.ButtonBase]::ClickEvent, [Windows.RoutedEventHandler]{
         param($source, $e)
@@ -87,9 +56,8 @@ try {
         $url = $widgetHost.Settings.TrackerUrl
         if ($row -isnot [ProjectRow] -or ![WidgetSettings]::IsTracker($url)) { return }
         try { Start-Process (Get-ProjectLink $url $row) }
-        catch { $state.Error = 'Could not open the browser.' }
+        catch { $status.Text = 'Could not open the browser' }
     })
-    $syncButton.Add_Click({ if (!$state.Process) { Start-Sync; Update-Projects } })
     Initialize-WidgetLayout
 
     $timer = [Windows.Threading.DispatcherTimer]::new()
@@ -97,7 +65,7 @@ try {
     # The next check tries again. An error in a timer would close the whole widget.
     $update = { try { Update-Projects } catch { $status.Text = 'Projects unavailable'; $status.ToolTip = $_.Exception.GetBaseException().Message } }
     $timer.Add_Tick($update)
-    $window.Add_Closed({ $timer.Stop(); if ($state.Process) { $state.Process.Dispose() } })
+    $window.Add_Closed({ $timer.Stop() })
     $widgetHost.add_Changed($update)
     & $update
     $timer.Start()
