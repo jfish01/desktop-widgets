@@ -72,6 +72,12 @@ function Open-Menu {
     Invoke-Mouse ($b[0] + $b[2] / 2) ($b[1] + 20) -Right
 }
 
+function Test-Selected {
+    param([string]$Title)
+    $item = Get-Named $settings "$Title settings" ([Windows.Automation.ControlType]::ListItem)
+    $item -and $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected
+}
+
 function Get-Open { (@([WidgetSettings]::Widgets | ForEach-Object { $_[0] } | Where-Object { [WidgetControl]::IsOpen($_) }) -join ',') }
 function Get-Saved { [WidgetSettings]::Load() }
 
@@ -109,8 +115,7 @@ try {
     Invoke-Mouse ($r.X + 60) ($r.Y + $r.Height / 2)
     Assert-Equal 'the menu opens the settings' $true (Wait-Until { Get-Named $desktop 'Widget settings' $type::Window })
     $settings = Get-Named $desktop 'Widget settings' $type::Window
-    Start-Sleep 1
-    Assert-Equal 'with the right widget' 'AI Usage' (Get-Named $settings 'AI Usage settings' $type::ListItem | Where-Object { $_.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected } | ForEach-Object { 'AI Usage' })
+    Assert-Equal 'with the right widget' $true (Wait-Until { Test-Selected 'AI Usage' } 10)
     $b = $settings.Current.BoundingRectangle; $area = [int[]]($b.X, $b.Y, $b.Width, $b.Height)
     Save-Picture '3-settings-widgets' $area
 
@@ -167,7 +172,7 @@ try {
 
     # A second request uses the same window.
     Start-Process $launcher 'SettingsWindow.ps1 "Quick Files"'
-    $quick = Wait-Until { $i = Get-Named $settings 'Quick Files settings' $type::ListItem; $i -and $i.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected } 15
+    $quick = Wait-Until { Test-Selected 'Quick Files' } 15
     $windows = $desktop.FindAll('Children', [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, 'Widget settings')).Count
     Assert-Equal 'a second request uses the open window' 'True 1' "$quick $windows"
     $settings.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
