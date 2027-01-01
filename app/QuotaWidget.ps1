@@ -11,7 +11,7 @@ function Show-Quota {
     $rows = foreach ($entry in @(@('five_hour', '5 hours'), @('seven_day', 'Weekly'))) {
         $quota = if ($snapshot) { $snapshot.($entry[0]) }
         $view = Format-Quota $quota $Now
-        [QuotaDisplayRow]::new($entry[1], $view.Percentage, $view.Reset, $view.Value, $Provider.Accent)
+        [QuotaDisplayRow]::new($entry[1], $view.Percentage, $view.Reset, $view.Value, $window.FindResource($Provider.Accent))
     }
     $Provider.List.ItemsSource = @($rows)
     $message = $Provider.Message
@@ -56,7 +56,8 @@ function Update-Provider {
         }
     }
 
-    if (!$Provider.Process -and $Now -ge $Provider.RefreshAt) {
+    # A hidden side does not start its command-line program.
+    if (!$Provider.Process -and $Provider.Panel.Visibility -eq 'Visible' -and $Now -ge $Provider.RefreshAt) {
         $Provider.RefreshAt = $Now.AddSeconds(90)
         try {
             $proc = [Diagnostics.ProcessStartInfo]::new()
@@ -71,6 +72,18 @@ function Update-Provider {
         catch {
             $Provider.Error = "Could not start the $($Provider.Name) usage reader."
         }
+    }
+}
+
+# Shows both sides, or one side in the full width.
+function Show-Sides {
+    $show = $widgetHost.Settings.QuotaShow
+    foreach ($provider in @($claude, $codex)) {
+        $provider.Panel.Visibility = if ($show -in 'Both', $provider.Name) { 'Visible' } else { 'Collapsed' }
+        $alone = $show -eq $provider.Name
+        $column = if ($alone -or $provider.Name -eq 'Claude') { 0 } else { 2 }
+        [Windows.Controls.Grid]::SetColumn($provider.Panel, $column)
+        [Windows.Controls.Grid]::SetColumnSpan($provider.Panel, $(if ($alone) { 3 } else { 1 }))
     }
 }
 
@@ -112,19 +125,18 @@ try {
     $claude = @{
         Name = 'Claude'; Helper = Join-Path $PSScriptRoot 'ReadClaudeQuota.ps1'
         List = $window.FindName('ClaudeWindows'); Status = $window.FindName('ClaudeStatus')
-        Accent = $window.FindResource('ClaudeAccent'); Snapshot = $null; Error = $null
+        Panel = $window.FindName('ClaudePanel'); Accent = 'AccentOrange'; Snapshot = $null; Error = $null
         Message = 'Reading Claude usage'; RefreshAt = [DateTimeOffset]::MinValue
         Process = $null; Output = $null
     }
     $codex = @{
         Name = 'Codex'; Helper = Join-Path $PSScriptRoot 'ReadCodexQuota.ps1'
         List = $window.FindName('CodexWindows'); Status = $window.FindName('CodexStatus')
-        Accent = $window.FindResource('CodexAccent'); Snapshot = $null; Error = $null
+        Panel = $window.FindName('CodexPanel'); Accent = 'AccentGreen'; Snapshot = $null; Error = $null
         Message = 'Reading Codex usage'; RefreshAt = [DateTimeOffset]::MinValue
         Process = $null; Output = $null
     }
 
-    $window.FindName('CloseButton').Add_Click({ $window.Close() })
     Initialize-WidgetLayout
     $timer = [Windows.Threading.DispatcherTimer]::new()
     $timer.Interval = [TimeSpan]::FromSeconds(2)
@@ -135,6 +147,9 @@ try {
             if ($provider.Process) { $provider.Process.Dispose() }
         }
     })
+    # A new theme or option shows at once.
+    $widgetHost.add_Changed({ Show-Sides; Update-Quotas })
+    Show-Sides
     Update-Quotas
     $timer.Start()
     [void]$window.ShowDialog()

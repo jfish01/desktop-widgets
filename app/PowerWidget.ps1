@@ -9,8 +9,14 @@ function Set-Feedback {
     $feedback = $window.FindName('Feedback')
     $feedback.Text = $Message
     $feedback.ToolTip = if ($Message) { $Message } else { $null }
-    $feedback.Foreground = if ($ErrorMessage) { '#FFD3A0' } else { '#ABC8EB' }
+    Set-ThemeColor $feedback $(if ($ErrorMessage) { 'Warning' } else { 'Info' })
     $feedback.Visibility = if ($Message) { 'Visible' } else { 'Collapsed' }
+}
+
+# The name of a color in WidgetTheme.cs. The color changes with the theme.
+function Set-ThemeColor {
+    param($TextBlock, [string]$Name)
+    $TextBlock.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $Name)
 }
 
 function Get-TimeChoices {
@@ -99,16 +105,16 @@ function Show-PowerSource {
     $source = $power.PowerLineStatus
     $onAC = $source -eq 'Online'
     $onBattery = $source -eq 'Offline'
-    $accent = if ($onAC) { '#B8E896' } elseif ($onBattery) { '#F4D48B' } else { '#B9C3C6' }
+    $accent = if ($onAC) { 'StatusDone' } elseif ($onBattery) { 'StatusWait' } else { 'TextMuted' }
     $label = if ($onAC) { 'Plugged in' } elseif ($onBattery) { 'On battery' } else { 'Power source unknown' }
     if (!($power.BatteryChargeStatus -band [System.Windows.Forms.BatteryChargeStatus]::NoSystemBattery) -and
             $power.BatteryLifePercent -ge 0 -and $power.BatteryLifePercent -le 1) {
         $label += '  {0}  {1:P0}' -f [char]0x00B7, $power.BatteryLifePercent
     }
     $window.FindName('PowerSource').Text = $label
-    $window.FindName('PowerDot').Fill = $accent
-    $window.FindName('PluggedHeader').Foreground = if ($onAC) { $accent } else { '#B9C3C6' }
-    $window.FindName('BatteryHeader').Foreground = if ($onBattery) { $accent } else { '#B9C3C6' }
+    $window.FindName('PowerDot').SetResourceReference([Windows.Shapes.Shape]::FillProperty, $accent)
+    Set-ThemeColor $window.FindName('PluggedHeader') $(if ($onAC) { $accent } else { 'TextMuted' })
+    Set-ThemeColor $window.FindName('BatteryHeader') $(if ($onBattery) { $accent } else { 'TextMuted' })
 }
 
 . (Join-Path $PSScriptRoot 'WidgetLayout.ps1')
@@ -164,7 +170,6 @@ try {
     $window.FindName('RefreshButton').Add_Click({
         try { Read-Settings } catch { Set-Feedback $_.Exception.GetBaseException().Message -ErrorMessage }
     })
-    $window.FindName('CloseButton').Add_Click({ $window.Close() })
     Initialize-WidgetLayout
 
     $timer = [Windows.Threading.DispatcherTimer]::new()

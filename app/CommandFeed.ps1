@@ -61,7 +61,6 @@ try {
         try { $log.Clear(); Update-Feed }
         catch { Set-Status 'Could not clear' $_.Exception.GetBaseException().Message }
     })
-    $window.FindName('CloseButton').Add_Click({ $window.Close() })
     Initialize-WidgetLayout
 
     $timer = [Windows.Threading.DispatcherTimer]::new()

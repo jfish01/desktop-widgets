@@ -9,7 +9,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 
 // Makes a WPF window behave as a desktop widget with the shared settings.
-// The window needs a WidgetScale transform, a DragArea, a LockWidget check box and a ResizeGrip.
+// The window needs a WidgetScale transform, a DragArea, a LockWidget check box and a ResizeGrip. A CloseButton turns the widget off.
 public sealed class WidgetHost
 {
     [StructLayout(LayoutKind.Sequential)]
@@ -32,6 +32,12 @@ public sealed class WidgetHost
     private readonly DispatcherTimer soon = new DispatcherTimer();
     private readonly EventCallback callback; // Kept here, or Windows would call a deleted delegate.
     private WidgetSettings settings = new WidgetSettings();
+    private string look, lastText; // To see what changed.
+
+    public WidgetSettings Settings { get { return settings; } }
+
+    // The settings are different, for example the theme or an option of this widget.
+    public event EventHandler Changed;
     private IntPtr handle, hook;
     private uint message;
     private bool placing;   // This program moves the window.
@@ -61,6 +67,17 @@ public sealed class WidgetHost
         grip.DragStarted += delegate { Try(StartResize); };
         grip.DragDelta += delegate { Try(ContinueResize); };
         grip.DragCompleted += delegate { Try(EndResize); };
+        Button close = window.FindName("CloseButton") as Button;
+        if (close != null) close.Click += delegate
+        {
+            Try(delegate { WidgetControl.TurnOff(window.Title); });
+            window.Close();
+        };
+        WidgetMenu.Attach(window);
+        // The colors must be there before the window is drawn.
+        ShowLook();
+        Try(delegate { settings = WidgetSettings.Load(); });
+        ShowLook();
         timer.Interval = TimeSpan.FromSeconds(1);
         timer.Tick += delegate { Try(Apply); };
         soon.Interval = TimeSpan.FromMilliseconds(80);
@@ -118,6 +135,8 @@ public sealed class WidgetHost
         if (dragging || handle == IntPtr.Zero) return;
         settings = WidgetSettings.Load();
         ShowLock();
+        ShowLook();
+        ShowChange();
         settings.Fit(WidgetWindow.MainArea());
         KeepOnDesktop();
         int[] place;
@@ -130,6 +149,26 @@ public sealed class WidgetHost
             if (now[0] != place[0] || now[1] != place[1]) WidgetWindow.Move(handle, place[0], place[1]);
         }
         finally { placing = false; }
+    }
+
+    private void ShowLook()
+    {
+        string now = settings.Theme + "|" + settings.AccentOf(window.Title);
+        if (now != look)
+        {
+            WidgetTheme.Apply(window.Resources, settings.Theme, settings.AccentOf(window.Title));
+            look = now;
+        }
+        if (window.Opacity != settings.Opacity / 100.0) window.Opacity = settings.Opacity / 100.0;
+    }
+
+    private void ShowChange()
+    {
+        string text = settings.ToText();
+        if (text == lastText) return;
+        lastText = text;
+        // An error in the widget must not stop the placing of the window.
+        if (Changed != null) Try(delegate { Changed(this, EventArgs.Empty); });
     }
 
     private void SetWidth(int pixels)
@@ -162,8 +201,7 @@ public sealed class WidgetHost
     private void ToggleLock()
     {
         bool locked = lockBox.IsChecked == true;
-        WidgetSettings.Update(delegate(WidgetSettings s) { s.Locked = locked; });
-        WidgetWindow.Tell(WidgetWindow.Refresh);
+        WidgetControl.SetLocked(locked);
     }
 
     private void Drag(MouseButtonEventArgs e)
