@@ -1,11 +1,12 @@
 DESKTOP WIDGETS FOR WINDOWS
 ===========================
 
-Five small desktop widgets:
+Six small desktop widgets:
 
   AI Usage         How much of your Claude and Codex plan you have left
   Command Feed     Shell commands that Claude Code and Codex run
   Power Settings   Screen, sleep and lid settings for your current power plan
+  Projects         Progress of each project, synced from a build tracker
   Quick Files      Six links that open a folder, file or web page
   Usage Monitor    CPU and memory use, with the top five apps
 
@@ -37,7 +38,9 @@ USING THE WIDGETS
   or in Alt+Tab. Press Windows+D to see them.
 - To move or resize them, clear the Locked box on any widget. Drag a widget by
   its title, or drag the bottom right corner to resize all of them. Then select
-  Locked again.
+  Locked again. The settings also have a slider for the size.
+- Windows notifications can warn you about high Claude or Codex usage and about
+  long commands. Change or turn them off on the General tab of the settings.
 - Right-click a widget to change its settings or to turn any widget on or off.
   The settings also have themes and colors. Your choices stay after a restart.
 - The icon near the clock hides, shows, locks, opens and closes the widgets,
@@ -50,7 +53,7 @@ WHAT YOU NEED
 -------------
 Windows 10 or 11.
 
-AI Usage and Command Feed also need one or both of these, installed and signed in:
+AI Usage and Command Feed need one or both of these, installed and signed in:
 
   Claude   The Claude Code command-line program. AI Usage needs a paid Claude
            plan, and the copy inside the Claude desktop app does not count.
@@ -60,6 +63,9 @@ AI Usage and Command Feed also need one or both of these, installed and signed i
 
 If you only have one of them, that side of AI Usage works and the other shows
 "Usage unavailable".
+
+Projects is optional. It needs a Build Tracker and a scheduled task in the Claude
+desktop app. See "How Projects works" in README.md.
 
 Command Feed stays empty until you add its hooks to Claude Code or Codex. See
 "Connect Command Feed" in README.md. Codex also asks you to approve the hooks.
@@ -72,6 +78,8 @@ GOOD TO KNOW
 - Command Feed keeps the commands and part of their output in a log on your
   computer. It hides text that looks like a password or key, but it cannot
   recognize every secret, so treat the log as private.
+- Projects shows numbers that a scheduled task in the Claude app saves. Each run of
+  that task uses some of your Claude usage.
 - Power Settings changes real Windows settings, but only when you choose Apply.
 - In Quick Files, click an empty tile to add a link. Right-click a tile or choose
   Edit to change it. Your links stay on your computer.

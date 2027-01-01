@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, System.Windows.Forms
 . (Join-Path $PSScriptRoot 'WidgetLayout.ps1')
 . (Join-Path $PSScriptRoot 'QuotaFormat.ps1')
+. (Join-Path $PSScriptRoot 'ShowAlert.ps1')
 
 function Show-Quota {
     param($Provider, [DateTimeOffset]$Now)
@@ -11,6 +12,8 @@ function Show-Quota {
     $rows = foreach ($entry in @(@('five_hour', '5 hours'), @('seven_day', 'Weekly'))) {
         $quota = if ($snapshot) { $snapshot.($entry[0]) }
         $view = Format-Quota $quota $Now
+        # A failed notification must not hide the numbers.
+        try { Send-UsageAlert $alerts $widgetHost.Settings $Provider.Name $entry[1] $view } catch { }
         [QuotaDisplayRow]::new($entry[1], $view.Percentage, $view.Reset, $view.Value, $window.FindResource($Provider.Accent))
     }
     $Provider.List.ItemsSource = @($rows)
@@ -138,6 +141,7 @@ try {
     }
 
     Initialize-WidgetLayout
+    $alerts = [UsageAlerts]::new((Join-Path ([WidgetSettings]::Folder) 'alerts.txt'))
     $timer = [Windows.Threading.DispatcherTimer]::new()
     $timer.Interval = [TimeSpan]::FromSeconds(2)
     $timer.Add_Tick({ Update-Quotas })

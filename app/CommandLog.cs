@@ -26,6 +26,8 @@ public sealed class CommandRow : INotifyPropertyChanged
     public string Output { get; internal set; }
     public string State { get; internal set; }
     public string Time { get; internal set; }
+    public string Length { get { return CommandLog.Length(RunTime); } }
+    internal long RunTime { get { return Duration ?? Math.Max(0, Ended - Started); } }
     public string Summary { get { return Source + ", " + Project + ", " + State + ", " + Time + ". " + Title; } }
 
     public bool Open
@@ -49,6 +51,8 @@ public sealed class CommandLog
     private readonly string path;
     private long seenLength = -1;
     private DateTime seenWrite;
+    private readonly long opened = (long)(DateTime.UtcNow - Epoch).TotalMilliseconds;
+    private readonly HashSet<string> taken = new HashSet<string>();
 
     public ObservableCollection<CommandRow> Rows { get; private set; }
     public int Running { get { return Rows.Count(row => row.State == "Running"); } }
@@ -81,6 +85,14 @@ public sealed class CommandLog
             row.Notify("State");
             row.Notify("Summary");
         }
+    }
+
+    // The commands that ran this long and ended after the widget opened. Each command comes one time.
+    public List<CommandRow> TakeLong(int minutes)
+    {
+        List<CommandRow> ended = Rows.Where(row => (row.State == "Done" || row.State == "Failed" || row.State == "Finished") &&
+            row.Ended >= opened && taken.Add(row.Id)).ToList();
+        return ended.Where(row => row.RunTime >= minutes * 60000L).ToList();
     }
 
     public void Clear()
@@ -182,11 +194,10 @@ public sealed class CommandLog
         DateTime start = Epoch.AddMilliseconds(row.Started).ToLocalTime();
         string clock = start.Date == today.ToLocalTime().Date ? start.ToString("h:mm tt") : start.ToString("MMM d h:mm tt");
         if (row.State == "No result" || row.State == "Background") return row.State + "  " + clock;
-        long length = row.Duration ?? Math.Max(0, row.Ended - row.Started);
-        return (row.State == "Failed" ? "Failed  " : "") + Length(length) + "  " + clock;
+        return (row.State == "Failed" ? "Failed  " : "") + Length(row.RunTime) + "  " + clock;
     }
 
-    private static string Length(long milliseconds)
+    internal static string Length(long milliseconds)
     {
         TimeSpan span = TimeSpan.FromMilliseconds(milliseconds);
         if (span.TotalHours >= 1) return string.Format("{0}:{1:00}:{2:00}", (int)span.TotalHours, span.Minutes, span.Seconds);

@@ -53,7 +53,7 @@ try {
     Assert-Equal 'every choice is saved' 'Plum Blue 70 off:Command Feed,AI Usage own:1 10 Codex' (Format-Look $saved)
     Assert-Equal 'own accent, and the accent for all' 'Gold Blue' "$($saved.AccentOf('Quick Files')) $($saved.AccentOf('AI Usage'))"
     Assert-Equal 'off widgets keep their place' '700,20' ($saved.Places['AI Usage'] -join ',')
-    Assert-Equal 'no extra places from the new lines' 5 $saved.Places.Count
+    Assert-Equal 'no extra places from the new lines' 6 $saved.Places.Count
     [WidgetSettings]::Update({ param($s) $s.SetOn('AI Usage', $true); $s.SetOn('AI Usage', $true); $s.SetAccent('Quick Files', ''); $s.ResetLook() })
     Assert-Equal 'on again, and the original look' 'Graphite Original 100 off:Command Feed own:0 10 Codex' (Format-Look ([WidgetSettings]::Load()))
 
@@ -62,6 +62,38 @@ try {
     Assert-Equal 'damaged values: safe defaults' '100 Quick Files 2 Both' "$($damaged.Opacity) $($damaged.Off -join ',') $($damaged.UpdateSeconds) $($damaged.QuotaShow)"
     $fallback = [Windows.ResourceDictionary]::new(); [WidgetTheme]::Apply($fallback, $damaged.Theme, $damaged.Accent)
     Assert-Equal 'an unknown theme and accent give the original colors' '#FF212729 #FFB8E896' "$($fallback['Panel']) $($fallback['AccentGreen'])"
+
+    # A settings file from before the Projects widget.
+    $area = 0, 0, 1920, 1020
+    $five = "Width=422`r`nUsage Monitor=996,10`r`nCommand Feed=995,271`r`nPower settings=1424,11`r`nAI Usage=1423,270`r`nQuick Files=1430,531"
+    [IO.File]::WriteAllText([WidgetSettings]::FilePath, $five)
+    $new = [WidgetSettings]::Load(); $new.Fit($area)
+    Assert-Equal 'Projects goes below Command Feed' '995,532' ($new.Places['Projects'] -join ',')
+    [WidgetSettings]::Update({ param($s) $s.Theme = 'Plum' })
+    Assert-Equal 'a change before the first check does not save a wrong place' $false ([IO.File]::ReadAllText([WidgetSettings]::FilePath) -match 'Projects=')
+    [WidgetSettings]::Update({ param($s) $s.Fit($area) })
+    $text = [IO.File]::ReadAllText([WidgetSettings]::FilePath)
+    Assert-Equal 'the other widgets keep their places' 6 @(($five -split '\r\n') + 'Projects=995,532' | Where-Object { $_ -notlike 'Width*' -and $text.Contains($_) }).Count
+    [IO.File]::WriteAllText([WidgetSettings]::FilePath, ($five -replace '995,271', '995,700'))
+    $low = [WidgetSettings]::Load(); $low.Fit($area); $p = $low.Places['Projects']
+    Assert-Equal 'no space there: a free place, and nothing else moves' '1423,270 True' "$($low.Places['AI Usage'] -join ',') $(@($low.Places.GetEnumerator() | Where-Object { $_.Key -ne 'Projects' -and [Math]::Abs($_.Value[0] - $p[0]) -lt 422 -and [Math]::Abs($_.Value[1] - $p[1]) -lt 256 }).Count -eq 0)"
+
+    # Alerts, sync, snap and the settings window.
+    [IO.File]::WriteAllText([WidgetSettings]::FilePath, '')
+    [WidgetSettings]::Update({ param($s) $s.Snap = $false; $s.WarnOn = $false; $s.CommandOn = $false; $s.SetWarnPercent(70); $s.SetFinalPercent(90); $s.CommandMinutes = 12; $s.TrackerUrl = 'https://claude.ai/artifact/AbCdEfGhIjKl'; $s.Window = 450, 700 })
+    $s = [WidgetSettings]::Load()
+    Assert-Equal 'the new choices are saved' 'False False True False 70 90 12 https://claude.ai/artifact/AbCdEfGhIjKl 450,700' "$($s.Snap) $($s.WarnOn) $($s.FinalOn) $($s.CommandOn) $($s.WarnPercent) $($s.FinalPercent) $($s.CommandMinutes) $($s.TrackerUrl) $($s.Window -join ',')"
+    [IO.File]::WriteAllText([WidgetSettings]::FilePath, "AlertWarnPercent=99`r`nAlertFinalPercent=101`r`nAlertCommandMinutes=0`r`nSettingsWindow=5,5")
+    $s = [WidgetSettings]::Load()
+    Assert-Equal 'damaged new values: safe defaults' '94 95 5 400,600' "$($s.WarnPercent) $($s.FinalPercent) $($s.CommandMinutes) $($s.Window -join ',')"
+    $s.SetWarnPercent(97); $up = "$($s.WarnPercent) $($s.FinalPercent)"; $s.SetFinalPercent(60)
+    Assert-Equal 'the first warning stays below the final one' '97 98 59 60' "$up $($s.WarnPercent) $($s.FinalPercent)"
+
+    $s = [WidgetSettings]::new()
+    Assert-Equal 'snap: same edge, and the usual space below' '1428,812' ($s.SnapTo('Command Feed', 1437, 820) -join ',')
+    Assert-Equal 'snap: too far away' '600,700' ($s.SnapTo('Command Feed', 600, 700) -join ',')
+    $s.Snap = $false
+    Assert-Equal 'snap off' '1437,820' ($s.SnapTo('Command Feed', 1437, 820) -join ',')
 
     # The layouts.
     foreach ($file in Get-ChildItem $app -Filter *.xaml) {

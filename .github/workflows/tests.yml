@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [CommandFeed, QuickFiles, Quota, WidgetLayout, WidgetSettings, Install, SettingsWindow]
+        test: [CommandFeed, QuickFiles, Quota, Alerts, Projects, WidgetLayout, WidgetSettings, Install, SettingsWindow]
     name: ${{ matrix.test }}
     steps:
       - uses: actions/checkout@v5

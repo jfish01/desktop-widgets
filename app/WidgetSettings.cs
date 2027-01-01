@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 
 // The one set of settings that all widgets share: one size, one lock, one look and one place for each widget.
@@ -21,11 +22,18 @@ public sealed class WidgetSettings
         new[] { "Command Feed", "CommandFeed.ps1" },
         new[] { "Power settings", "PowerWidget.ps1" },
         new[] { "AI Usage", "QuotaWidget.ps1" },
-        new[] { "Quick Files", "QuickFiles.ps1" }
+        new[] { "Quick Files", "QuickFiles.ps1" },
+        new[] { NewWidget, "ProjectsWidget.ps1" }
     };
+    // Settings files from before this widget have no place for it. Fit then looks for a free place.
+    private const string NewWidget = "Projects";
+    private bool placeMissing;
 
     public int Width = DefaultWidth;
     public bool Locked = true;
+    // A dragged widget lines up with the widgets near it.
+    public bool Snap = true;
+    public const int SnapDistance = 16, SnapSpace = 12;
 
     // The look. WidgetTheme.cs knows the names and uses the first look for a name that it does not know.
     public const string SameAccent = "", OriginalAccent = "Original";
@@ -43,6 +51,16 @@ public sealed class WidgetSettings
     public static readonly string[] QuotaChoices = { "Both", "Claude", "Codex" };
     public int UpdateSeconds = 2;
     public string QuotaShow = "Both";
+    public string TrackerUrl = "";
+
+    // Windows notifications. The two percentages are for Claude and for Codex.
+    public bool WarnOn = true, FinalOn = true, CommandOn = true;
+    public int WarnPercent = 80, FinalPercent = 95, CommandMinutes = 5;
+    public const int SmallestPercent = 50, LongestCommand = 60;
+
+    // The size of the settings window.
+    public const int WindowWidth = 400, WindowHeight = 600, SmallestWindowWidth = 340, SmallestWindowHeight = 380;
+    public int[] Window = { WindowWidth, WindowHeight };
 
     public readonly SortedDictionary<string, int[]> Places = new SortedDictionary<string, int[]>(StringComparer.Ordinal);
 
@@ -53,6 +71,7 @@ public sealed class WidgetSettings
         Places["Power settings"] = new[] { 1428, 8 };
         Places["AI Usage"] = new[] { 1428, 276 };
         Places["Quick Files"] = new[] { 1428, 544 };
+        Places[NewWidget] = new[] { 982, 544 };
     }
 
     public int Height { get { return HeightFor(Width); } }
@@ -85,6 +104,7 @@ public sealed class WidgetSettings
         catch (FileNotFoundException) { return settings; }
         catch (DirectoryNotFoundException) { return settings; }
 
+        settings.placeMissing = true;
         foreach (string line in lines)
         {
             int split = line.IndexOf('=');
@@ -96,6 +116,29 @@ public sealed class WidgetSettings
                 if (Number(value, out number) && number >= SmallestWidth && number <= 4000) settings.Width = number;
             }
             else if (name == "Locked") settings.Locked = value != "no";
+            else if (name == "Snap") settings.Snap = value != "no";
+            else if (name == "AlertWarn") settings.WarnOn = value != "no";
+            else if (name == "AlertFinal") settings.FinalOn = value != "no";
+            else if (name == "AlertCommand") settings.CommandOn = value != "no";
+            else if (name == "AlertWarnPercent")
+            {
+                if (Number(value, out number) && number >= SmallestPercent && number < 100) settings.WarnPercent = number;
+            }
+            else if (name == "AlertFinalPercent")
+            {
+                if (Number(value, out number) && number > SmallestPercent && number <= 100) settings.FinalPercent = number;
+            }
+            else if (name == "AlertCommandMinutes")
+            {
+                if (Number(value, out number) && number >= 1 && number <= LongestCommand) settings.CommandMinutes = number;
+            }
+            else if (name == "TrackerUrl") settings.TrackerUrl = value;
+            else if (name == "SettingsWindow")
+            {
+                string[] parts = value.Split(',');
+                if (parts.Length == 2 && Number(parts[0], out number) && Number(parts[1], out second) &&
+                    number >= SmallestWindowWidth && second >= SmallestWindowHeight) settings.Window = new[] { number, second };
+            }
             else if (name == "Theme") settings.Theme = value;
             else if (name == "Accent") settings.Accent = value;
             else if (name.StartsWith("Accent.", StringComparison.Ordinal)) settings.SetAccent(name.Substring(7), value);
@@ -120,9 +163,13 @@ public sealed class WidgetSettings
             {
                 string[] parts = value.Split(',');
                 if (parts.Length == 2 && Number(parts[0], out number) && Number(parts[1], out second))
+                {
                     settings.Places[name] = new[] { number, second };
+                    if (name == NewWidget) settings.placeMissing = false;
+                }
             }
         }
+        if (settings.WarnPercent >= settings.FinalPercent) settings.WarnPercent = settings.FinalPercent - 1;
         return settings;
     }
 
@@ -138,9 +185,19 @@ public sealed class WidgetSettings
         text.AppendLine("Off=" + string.Join("|", Off.ToArray()));
         text.AppendLine("UpdateSeconds=" + UpdateSeconds.ToString(CultureInfo.InvariantCulture));
         text.AppendLine("QuotaShow=" + QuotaShow);
+        text.AppendLine("Snap=" + (Snap ? "yes" : "no"));
+        text.AppendLine("AlertWarn=" + (WarnOn ? "yes" : "no"));
+        text.AppendLine("AlertFinal=" + (FinalOn ? "yes" : "no"));
+        text.AppendLine("AlertCommand=" + (CommandOn ? "yes" : "no"));
+        text.AppendLine("AlertWarnPercent=" + WarnPercent.ToString(CultureInfo.InvariantCulture));
+        text.AppendLine("AlertFinalPercent=" + FinalPercent.ToString(CultureInfo.InvariantCulture));
+        text.AppendLine("AlertCommandMinutes=" + CommandMinutes.ToString(CultureInfo.InvariantCulture));
+        text.AppendLine("TrackerUrl=" + TrackerUrl);
+        text.AppendLine(string.Format(CultureInfo.InvariantCulture, "SettingsWindow={0},{1}", Window[0], Window[1]));
         foreach (KeyValuePair<string, string> accent in Accents) text.AppendLine("Accent." + accent.Key + "=" + accent.Value);
         foreach (KeyValuePair<string, int[]> place in Places)
-            text.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0}={1},{2}", place.Key, place.Value[0], place.Value[1]));
+            if (!placeMissing || place.Key != NewWidget)
+                text.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0}={1},{2}", place.Key, place.Value[0], place.Value[1]));
         return text.ToString();
     }
 
@@ -170,6 +227,25 @@ public sealed class WidgetSettings
         Accent = first.Accent;
         Opacity = first.Opacity;
         Accents.Clear();
+    }
+
+    // The address of a Build Tracker artifact. It becomes part of a prompt and is opened in the browser, so nothing else is accepted.
+    public static bool IsTracker(string url)
+    {
+        return Regex.IsMatch(url ?? "", @"^https://claude\.ai/(code/)?artifact/[A-Za-z0-9-]{10,60}\z");
+    }
+
+    // The first warning is always below the final one. The value that the user changes wins.
+    public void SetWarnPercent(int percent)
+    {
+        WarnPercent = Math.Max(SmallestPercent, Math.Min(99, percent));
+        FinalPercent = Math.Max(FinalPercent, WarnPercent + 1);
+    }
+
+    public void SetFinalPercent(int percent)
+    {
+        FinalPercent = Math.Max(SmallestPercent + 1, Math.Min(100, percent));
+        WarnPercent = Math.Min(WarnPercent, FinalPercent - 1);
     }
 
     private static bool Number(string text, out int value)
@@ -238,6 +314,11 @@ public sealed class WidgetSettings
     // For a main screen that is too small for the saved layout. The result is used but not saved.
     public void Fit(int[] area)
     {
+        if (placeMissing)
+        {
+            Places[NewWidget] = FreePlace(area);
+            placeMissing = false;
+        }
         int[] e = Extent();
         if (e[2] - e[0] > area[2] || e[3] - e[1] > area[3])
         {
@@ -250,6 +331,53 @@ public sealed class WidgetSettings
             Width = (int)Math.Floor(Width * factor);
         }
         MoveInto(area);
+    }
+
+    // Below Command Feed, or else the first free place. The other widgets do not move.
+    private int[] FreePlace(int[] area)
+    {
+        int[] feed = Places["Command Feed"], top = Places["Usage Monitor"];
+        int space = feed[1] - top[1] - Height;
+        int[] below = { feed[0], feed[1] + Height + (space >= 0 && space <= 40 ? space : SnapSpace) };
+        if (IsFree(below, area)) return below;
+        for (int x = area[0] + area[2] - Width; x >= area[0]; x -= 8)
+            for (int y = area[1]; y <= area[1] + area[3] - Height; y += 8)
+                if (IsFree(new[] { x, y }, area)) return new[] { x, y };
+        // No free place: on top of another widget, but inside the main screen, so the layout keeps its size.
+        return new[] { area[0], area[1] };
+    }
+
+    private bool IsFree(int[] place, int[] area)
+    {
+        if (place[0] < area[0] || place[1] < area[1] || place[0] + Width > area[0] + area[2] || place[1] + Height > area[1] + area[3]) return false;
+        foreach (KeyValuePair<string, int[]> other in Places)
+            if (other.Key != NewWidget && Math.Abs(other.Value[0] - place[0]) < Width && Math.Abs(other.Value[1] - place[1]) < Height) return false;
+        return true;
+    }
+
+    // Lines up a widget with the edges of the widgets near it, or leaves the usual space next to them.
+    public int[] SnapTo(string name, int x, int y)
+    {
+        if (!Snap) return new[] { x, y };
+        // The spaces between the widgets have the same scale as the widgets.
+        int space = (int)Math.Round((double)SnapSpace * Width / DefaultWidth);
+        int[] best = { x, y }, distance = { SnapDistance + 1, SnapDistance + 1 }, from = { x, y }, size = { Width, Height };
+        foreach (KeyValuePair<string, int[]> other in Places)
+        {
+            if (other.Key == name || Off.Contains(other.Key)) continue;
+            for (int side = 0; side < 2; side++)
+            {
+                int place = other.Value[side], step = size[side] + space;
+                foreach (int target in new[] { place, place - step, place + step })
+                {
+                    int away = Math.Abs(target - from[side]);
+                    if (away >= distance[side]) continue;
+                    distance[side] = away;
+                    best[side] = target;
+                }
+            }
+        }
+        return best;
     }
 
     private void MoveInto(int[] area)
