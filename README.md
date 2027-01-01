@@ -1,6 +1,6 @@
 # Desktop Widgets
 
-Five small desktop widgets for Windows, written in PowerShell, C# and WPF. They need no administrator rights and no extra runtime.
+Desktop widgets for Windows with themes and a settings window: Claude and Codex usage, live command feed, power settings, quick file links, CPU and memory.
 
 <table>
   <tr>
