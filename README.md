@@ -13,7 +13,7 @@ Desktop widgets for Windows with themes and a settings window: Claude and Codex 
   </tr>
   <tr>
     <td width="50%" valign="top"><b>Usage Monitor</b><br><img src="docs/usage-monitor.png" width="380" alt="Usage Monitor widget"><br>CPU and memory use, with the top five apps</td>
-    <td width="50%"></td>
+    <td width="50%" valign="top"><b>Settings</b><br><img src="docs/settings-look.png" width="380" alt="Look tab of the widget settings window"><br>Theme, accent color and background opacity for all widgets</td>
   </tr>
 </table>
 
