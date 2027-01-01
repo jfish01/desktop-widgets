@@ -1,6 +1,8 @@
 # Desktop Widgets
 
-Desktop widgets for Windows with themes and a settings window: Claude and Codex usage, live command feed, power settings, quick file links, CPU and memory.
+Five small widgets for your Windows desktop. See how much of your Claude and Codex plan is left, watch the commands they run, open your favorite files, change power settings, and check CPU and memory.
+
+They stay on your desktop behind your apps, open with Windows if you choose, and keep their places when you dock or undock a laptop. Pick a theme and colors in one settings window.
 
 <table>
   <tr>
@@ -21,12 +23,12 @@ The pictures show made-up data.
 
 ## How the widgets behave
 
-- They sit on the desktop, behind your apps. They are not on the taskbar or in Alt+Tab, and they stay visible when you press Win+D.
-- All widgets have the same size. If you resize one, all of them change, and so do the spaces between them.
-- There is one layout, on the main screen. It is measured from the top left corner of that screen, so it does not depend on which other screens are connected. If the main screen is too small for the layout, the widgets shrink to fit and return to their normal size on a larger screen.
-- The **Locked** box on any widget locks or unlocks all of them. Clear it to drag a widget by its title or resize from the bottom right corner, then select it again.
-- Right-click a widget for its settings, or to turn any widget on or off.
-- An icon near the clock hides, shows, locks, opens and closes the widgets, and opens the settings. Windows may put it behind the **^** arrow.
+- **On the desktop:** Widgets sit behind your apps and stay off the taskbar and out of Alt+Tab. Press Win+D to see them.
+- **Locked in place:** The **Locked** box on any widget locks or unlocks all of them. To move a widget, clear the box, drag the widget by its title, and select the box again.
+- **One size:** All widgets share the same size. To change it, unlock them and drag the bottom right corner of any widget. The others, and the spaces between them, change to match.
+- **Docking and monitors:** The layout stays on your main screen, whichever other screens are connected. If the main screen is too small, the widgets shrink to fit. They return to their normal size on a larger one.
+- **Right-click menu:** Right-click a widget for its settings, or to turn any widget on or off.
+- **Icon near the clock:** Use it to hide, show, lock, open or close the widgets, and to open the settings. Windows may put it behind the **^** arrow.
 
 The first layout is made for a 1920 x 1080 main screen. On a larger screen, unlock the widgets and move or resize them once.
 
