@@ -13,7 +13,7 @@ Desktop widgets for Windows with themes and a settings window: Claude and Codex 
   </tr>
   <tr>
     <td width="50%" valign="top"><b>Usage Monitor</b><br><img src="docs/usage-monitor.png" width="380" alt="Usage Monitor widget"><br>CPU and memory use, with the top five apps</td>
-    <td width="50%"></td>
+    <td width="50%" valign="top"><b>Settings</b><br><img src="docs/settings.png" width="380" alt="Widget settings window"><br>Turn widgets on or off, and change their colors and options</td>
   </tr>
 </table>
 
@@ -31,8 +31,6 @@ The pictures show made-up data.
 The first layout is made for a 1920 x 1080 main screen. On a larger screen, unlock the widgets and move or resize them once.
 
 ## Settings
-
-<img src="docs/settings.png" width="560" alt="Widget settings window">
 
 Right-click a widget and choose its settings, or choose **Settings** from the icon near the clock. Changes show in the widgets within about a second.
 
